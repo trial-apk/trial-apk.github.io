@@ -357,7 +357,8 @@
       <button type="button" id="menuAgingStock" onclick="closeDrawer(); openAgingSummaryModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-800 font-bold"><span id="menuAgingSvg"></span><span>AGING STOCK (WH01)</span></button>
       <button type="button" onclick="closeDrawer(); openBarcodeModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuBarcodeSvg"></span><span>UPDATE BARCODE</span></button>
       <label id="drawerUploadEdiLabel" class="flex items-center gap-2.5 w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-semibold cursor-pointer"><span id="menuUploadSvg"></span><span>UPLOAD EDI STOCK</span><input type="file" accept=".txt,.csv" class="hidden" onchange="handleEdiFileUpload(event)" /></label>
-      <button type="button" id="menuDownloadData" onclick="closeDrawer(); openDownloadMenuModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuDownloadSvg"></span><span>DOWNLOAD DATA</span></button>
+      <button type="button" id="menuDownloadLso" onclick="closeDrawer(); exportGabunganXls();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuDownloadLsoSvg"></span><span>DOWNLOAD LSO</span></button>
+      <button type="button" id="menuDownloadKkso" onclick="closeDrawer(); exportKksoPdf();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-rose-50 text-rose-900 font-bold"><span id="menuDownloadKksoSvg"></span><span>DOWNLOAD KKSO</span></button>
       <button type="button" id="menuHistoriOpname" onclick="closeDrawer(); openOpnameHistoryDateModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-indigo-50 text-indigo-900 font-bold"><span id="menuHistoriOpnameSvg"></span><span>HISTORI OPNAME</span></button>
       <button type="button" id="menuHistoris" onclick="closeDrawer(); openHistoryPickerModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-900 font-bold"><span id="menuHistorisSvg"></span><span>EKSTRAK HISTORIS</span></button>
     </nav>
@@ -452,43 +453,7 @@
     </div>
   </div>
 
-  <!-- MODAL DOWNLOAD DATA -->
-  <div id="downloadMenuModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
-    <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden">
-      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-        <div><h3 class="text-sm font-extrabold">DOWNLOAD DATA</h3><p class="text-[11px] text-slate-300">PILIH DATA YANG INGIN DIDOWNLOAD</p></div>
-        <button type="button" onclick="closeDownloadMenuModal()" class="text-white font-bold">✕</button>
-      </div>
-      <div class="p-3 space-y-2 text-xs">
-        <button type="button" onclick="closeDownloadMenuModal(); exportAgingXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-amber-200 hover:bg-amber-50">
-          <div id="dlAgingIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-amber-900">DOWNLOAD AGING STOCK</div><div class="text-slate-500">EXPORT DATA AGING STOCK (.XLS)</div></div>
-        </button>
-        <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('KELUAR');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-emerald-200 hover:bg-emerald-50">
-          <div id="dlKeluarIcon" class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-emerald-900">DOWNLOAD DOKUMEN KELUAR</div><div class="text-slate-500">EXPORT DOKUMEN KELUAR (.TXT)</div></div>
-        </button>
-        <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('MASUK');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-blue-200 hover:bg-blue-50">
-          <div id="dlMasukIcon" class="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-blue-900">DOWNLOAD DOKUMEN MASUK</div><div class="text-slate-500">EXPORT DOKUMEN MASUK (.TXT)</div></div>
-        </button>
-        <button type="button" id="btnDownloadHasilOpname" onclick="closeDownloadMenuModal(); exportHasilTxt();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-red-200 hover:bg-red-50">
-          <div id="dlHasilIcon" class="w-9 h-9 rounded-lg bg-red-100 text-red-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-red-900">DOWNLOAD HASIL OPNAME</div><div class="text-slate-500">EXPORT HASIL HITUNG FISIK OPNAME (.TXT)</div></div>
-        </button>
-        <button type="button" id="btnDownloadGabungan" onclick="closeDownloadMenuModal(); exportGabunganXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-slate-300 hover:bg-slate-50">
-          <div id="dlGabunganIcon" class="w-9 h-9 rounded-lg bg-slate-200 text-slate-900 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-slate-900">DOWNLOAD LSO</div><div class="text-slate-500">REKAP: LSO + HASIL OPNAME + DOK. MASUK + DOK. KELUAR + AGING STOCK (.XLS)</div></div>
-        </button>
-        <button type="button" id="btnDownloadKksoPdf" onclick="closeDownloadMenuModal(); exportKksoPdf();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-rose-200 hover:bg-rose-50">
-          <div id="dlKksoIcon" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-rose-900">DOWNLOAD KKSO</div><div class="text-slate-500">KERTAS KERJA STOCK OPNAME BARANG (.PDF / PRINT)</div></div>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PILIH TANGGAL HISTORI OPNAME (FITUR BARU) -->
+  <!-- MODAL PILIH TANGGAL HISTORI OPNAME -->
   <div id="opnameHistoryDateModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="bg-indigo-700 text-white px-4 py-3 flex items-center justify-between">
@@ -813,10 +778,8 @@
       const map = [
         ["menuHitungsSvg", "clipboard"], ["menuGdSvg", "building"], ["menuDocMasukSvg", "docIn"],
         ["menuDocKeluarSvg", "docOut"], ["menuAgingSvg", "clock"], ["menuBarcodeSvg", "barcode"],
-        ["menuUploadSvg", "upload"], ["menuDownloadSvg", "download"], ["menuHistoriOpnameSvg", "calendar"],
-        ["menuHistorisSvg", "history"],
-        ["dlAgingIcon", "clock"], ["dlKeluarIcon", "docOut"], ["dlMasukIcon", "docIn"],
-        ["dlHasilIcon", "clipboard"], ["dlGabunganIcon", "download"], ["dlKksoIcon", "pdf"],
+        ["menuUploadSvg", "upload"], ["menuDownloadLsoSvg", "download"], ["menuDownloadKksoSvg", "pdf"],
+        ["menuHistoriOpnameSvg", "calendar"], ["menuHistorisSvg", "history"],
         ["histOpnameIcon", "history"], ["histMasukIcon", "docIn"], ["histKeluarIcon", "docOut"], ["histAgingIcon", "clock"]
       ];
       map.forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.innerHTML = iconSvg(key, "w-4 h-4"); });
@@ -916,14 +879,11 @@
       document.getElementById("drawerUploadEdiLabel")?.classList.toggle("hidden", !allowUpload);
       document.getElementById("gdModalUploadLabel")?.classList.toggle("hidden", !allowUpload);
 
-      document.getElementById("menuDownloadData")?.classList.toggle("hidden", !allowDownload);
-      document.getElementById("btnDownloadHasilOpname")?.classList.toggle("hidden", !allowDownload);
-      document.getElementById("btnDownloadGabungan")?.classList.toggle("hidden", !allowDownload);
-      document.getElementById("btnDownloadKksoPdf")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("menuDownloadLso")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("menuDownloadKkso")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnDocDownloadTxt")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnExportAgingXls")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnExportHistory")?.classList.toggle("hidden", !allowDownload);
-      if (!allowDownload) closeDownloadMenuModal();
 
       const fs = document.getElementById("filterStatusSelect");
       if (fs) {
@@ -1167,16 +1127,10 @@
     function closeDrawer() { document.getElementById("drawerBackdrop").classList.add("hidden"); document.getElementById("drawerPanel").classList.add("hidden"); }
     function toggleSearchBar() { const b = document.getElementById("searchBar"); b.classList.toggle("hidden"); if (!b.classList.contains("hidden")) document.getElementById("searchInput").focus(); }
 
-    function openDownloadMenuModal() {
-      applyRoleAndWhVisibility();
-      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
-      document.getElementById("downloadMenuModal").classList.remove("hidden");
-    }
-    function closeDownloadMenuModal() { document.getElementById("downloadMenuModal").classList.add("hidden"); }
     function openHistoryPickerModal() { if (!hasPrivilegedAccess()) return showToast("Akses ditolak", true); document.getElementById("historyPickerModal").classList.remove("hidden"); }
     function closeHistoryPickerModal() { document.getElementById("historyPickerModal").classList.add("hidden"); }
 
-    // === FITUR BARU: HISTORI OPNAME (PILIH TANGGAL & READ-ONLY) ===
+    // === FITUR HISTORI OPNAME (PILIH TANGGAL & READ-ONLY) ===
     function openOpnameHistoryDateModal() {
       if (!hasPrivilegedAccess()) return showToast("Akses ditolak: Hanya BOM/AOM/AOS/Kepala Gudang yang bisa melihat histori opname.", true);
       const inputEl = document.getElementById("opnameHistoryDateInput");
@@ -1505,13 +1459,15 @@
     function exportDocTxt(type) {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
       const rows = getTodayDocs(type);
-      const lines = rows.map(r => [r.tglDokumen, r.namaDokumen, r.noDokumen, r.karton, r.tengah, r.kecil, r.cabang || state.branchName, r.user || state.user.nama, r.tanggal || todayStr(), r.jam || ""].join("|"));
+      const header = ["TGL DOKUMEN", "NAMA DOKUMEN", "NO. DOKUMEN", "KARTON", "TENGAH", "KECIL", "CABANG", "USER", "TANGGAL", "JAM"].join("|");
+      const lines = [header, ...rows.map(r => [r.tglDokumen, r.namaDokumen, r.noDokumen, r.karton, r.tengah, r.kecil, r.cabang || state.branchName, r.user || state.user.nama, r.tanggal || todayStr(), r.jam || ""].join("|"))];
       downloadBlob(lines.join("\n") + "\n", `INPUT DOKUMEN ${type}.txt`, "text/plain;charset=utf-8");
     }
     function exportHasilTxt() {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
       const gd = state.gd || "GD";
-      const lines = [`# TOOLS OPNAME - HASIL OPNAME - ${gd}`].concat(state.items.filter(hasAnyFisikInput).map(it => `${it.pcode} | ${it.pcodename} | ${it.kartonFisik||""} | ${it.tengahFisik||""} | ${it.kecilFisik||""} | ${computeSelisihInfo(it).raw}|${state.user.nama}|${state.branchName}|${gd}|${it.tanggal||todayStr()}|${it.jam||""}`));
+      const header = ["PCODE", "PCODENAME", "KARTON", "TENGAH", "KECIL", "SELISIH", "USER", "CABANG", "GD", "TANGGAL", "JAM"].join("|");
+      const lines = [header].concat(state.items.filter(hasAnyFisikInput).map(it => [it.pcode, it.pcodename, it.kartonFisik||"", it.tengahFisik||"", it.kecilFisik||"", computeSelisihInfo(it).raw, state.user.nama, state.branchName, gd, it.tanggal||todayStr(), it.jam||""].join("|")));
       downloadBlob(lines.join("\n") + "\n", `HASIL OPNAME - ${gd}.txt`, "text/plain;charset=utf-8");
     }
 
@@ -1583,7 +1539,7 @@
   <title>KKSO - ${escapeHtml(branch)} - ${escapeHtml(wh)}</title>
   <style>
     @page { size: A4 landscape; margin: 7mm; }
-    * { box-sizing: border-box; }
+- { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 8.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .hdr-wrap { width: 100%; margin-bottom: 8px; padding: 2px 0; }
     .hdr-table { width: 100%; border-collapse: collapse; border: none; }
@@ -1845,7 +1801,7 @@
       } catch (err) { showToast("Gagal export LSO: " + (err?.message || err), true); }
     }
 
-    // EKSTRAK HISTORIS (MODAL LAMA)
+    // EKSTRAK HISTORIS
     function getHistoryUserLabel(r) {
       return String(r?.user || r?.nama || r?.nik || "-").trim() || "-";
     }
@@ -2141,9 +2097,11 @@
 
       let lines = [];
       if (state.historyType === "OPNAME") {
-        lines = rows.map(r => [r.pcode, r.pcodename, r.kartonFisik || "", r.tengahFisik || "", r.kecilFisik || "", r.selisih || "", getHistoryUserLabel(r), state.branchName, state.gd, normalizeDateOnly(r.tanggal), getHistoryTimeLabel(r)].join("|"));
+        const header = ["PCODE", "PCODENAME", "KARTON", "TENGAH", "KECIL", "SELISIH", "USER", "CABANG", "GD", "TANGGAL", "JAM"].join("|");
+        lines = [header, ...rows.map(r => [r.pcode, r.pcodename, r.kartonFisik || "", r.tengahFisik || "", r.kecilFisik || "", r.selisih || "", getHistoryUserLabel(r), state.branchName, state.gd, normalizeDateOnly(r.tanggal), getHistoryTimeLabel(r)].join("|"))];
       } else {
-        lines = rows.map(r => [normalizeDateOnly(r.tglDokumen), r.namaDokumen || "", r.noDokumen || "", r.pcode || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0, state.branchName, getHistoryUserLabel(r), normalizeDateOnly(r.tanggal || r.tglInput), getHistoryTimeLabel(r)].join("|"));
+        const header = ["TGL_DOKUMEN", "NAMA_DOKUMEN", "NO_DOKUMEN", "PCODE", "KARTON", "TENGAH", "KECIL", "CABANG", "USER", "TANGGAL", "JAM"].join("|");
+        lines = [header, ...rows.map(r => [normalizeDateOnly(r.tglDokumen), r.namaDokumen || "", r.noDokumen || "", r.pcode || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0, state.branchName, getHistoryUserLabel(r), normalizeDateOnly(r.tanggal || r.tglInput), getHistoryTimeLabel(r)].join("|"))];
       }
       downloadBlob(lines.join("\n") + "\n", `EKSTRAK_HISTORIS_${state.historyType}_${df}.txt`, "text/plain;charset=utf-8");
     }
