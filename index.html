@@ -355,6 +355,7 @@
       <button type="button" id="menuDocMasuk" onclick="closeDrawer(); openDocModal('MASUK');" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-blue-50 text-blue-800 font-bold"><span id="menuDocMasukSvg"></span><span>INPUT DOKUMEN MASUK (WH01)</span></button>
       <button type="button" id="menuDocKeluar" onclick="closeDrawer(); openDocModal('KELUAR');" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-emerald-800 font-bold"><span id="menuDocKeluarSvg"></span><span>INPUT DOKUMEN KELUAR (WH01)</span></button>
       <button type="button" id="menuAgingStock" onclick="closeDrawer(); openAgingSummaryModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-800 font-bold"><span id="menuAgingSvg"></span><span>AGING STOCK (WH01)</span></button>
+      <button type="button" id="menuDurasiOpname" onclick="closeDrawer(); openDurasiOpnameModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-teal-50 text-teal-800 font-bold"><span id="menuDurasiOpnameSvg"></span><span>DURASI OPNAME</span></button>
       <button type="button" onclick="closeDrawer(); openBarcodeModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuBarcodeSvg"></span><span>UPDATE BARCODE</span></button>
       <label id="drawerUploadEdiLabel" class="flex items-center gap-2.5 w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-semibold cursor-pointer"><span id="menuUploadSvg"></span><span>UPLOAD EDI STOCK</span><input type="file" accept=".txt,.csv" class="hidden" onchange="handleEdiFileUpload(event)" /></label>
       <button type="button" id="menuDownloadLso" onclick="closeDrawer(); exportGabunganXls();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuDownloadLsoSvg"></span><span>DOWNLOAD LSO</span></button>
@@ -449,6 +450,71 @@
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           <span>Balik</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DURASI OPNAME -->
+  <div id="durasiOpnameModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-2 sm:p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="bg-teal-700 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold uppercase">DURASI OPNAME</h3>
+          <p id="durasiOpnameSubtitle" class="text-[11px] text-teal-100 truncate">Detail &amp; Summary waktu opname</p>
+        </div>
+        <button type="button" onclick="closeDurasiOpnameModal()" class="text-white font-bold p-1 hover:bg-white/15 rounded">✕</button>
+      </div>
+
+      <div class="p-3 border-b border-slate-200 bg-slate-50 space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-1 bg-slate-200/80 p-1 rounded-lg font-bold">
+          <button type="button" id="tabDurasiDetail" onclick="switchDurasiTab('DETAIL')" class="py-1.5 rounded-md bg-white text-teal-800 shadow-sm">DETAIL</button>
+          <button type="button" id="tabDurasiSummary" onclick="switchDurasiTab('SUMMARY')" class="py-1.5 rounded-md text-slate-600 hover:text-slate-900">SUMMARY</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="durasiSearchInput" type="text" oninput="renderDurasiOpname()" placeholder="Cari PCODE, nama barang, user, divisi..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded border border-slate-300 bg-white focus:outline-none focus:border-teal-600" />
+          <select id="durasiDateFilter" onchange="renderDurasiOpname()" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white">
+            <option value="">Semua Tanggal</option>
+          </select>
+          <button type="button" onclick="renderDurasiOpname()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold">Refresh</button>
+          <button type="button" onclick="exportDurasiCsv()" class="px-3 py-1.5 rounded bg-[#12a150] hover:bg-emerald-700 text-white font-bold">Export CSV</button>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-600 font-semibold">
+          <span id="durasiCountLabel">0 baris</span>
+          <span class="text-slate-400">Otomatis tercatat saat Edit → Simpan</span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto bg-white">
+        <!-- TABEL DETAIL -->
+        <div id="durasiDetailWrap">
+          <table class="w-full text-left text-xs tabular-nums">
+            <thead class="bg-slate-100 border-b sticky top-0 text-slate-700">
+              <tr>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">PCODE</th>
+                <th class="px-3 py-2 font-extrabold min-w-[180px]">PCODENAME</th>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU MULAI</th>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU SELESAI</th>
+                <th class="px-3 py-2 font-extrabold text-right whitespace-nowrap">SELISIH</th>
+              </tr>
+            </thead>
+            <tbody id="durasiDetailBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <!-- TABEL SUMMARY -->
+        <div id="durasiSummaryWrap" class="hidden">
+          <table class="w-full text-left text-xs tabular-nums">
+            <thead class="bg-slate-100 border-b sticky top-0 text-slate-700">
+              <tr>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">USER</th>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">DIVISI</th>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU MULAI</th>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU SELESAI</th>
+              </tr>
+            </thead>
+            <tbody id="durasiSummaryBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -699,6 +765,7 @@
     const RESTRICTED_OPERATOR_ROLES = new Set(["HELPER GUDANG", "CHECKER GUDANG"]);
     const SESSION_STORAGE_KEY = "TOOLS_OPNAME_SESSION_V2";
     const DOC_STORAGE_PREFIX = "TOOLS_OPNAME_DOCS_V1_";
+    const DURASI_STORAGE_PREFIX = "TOOLS_OPNAME_DURASI_V1_";
     const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
     function getApiUrl() {
@@ -764,6 +831,7 @@
         docIn:     `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>`,
         docOut:    `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>`,
         clock:     `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>`,
+        timer:     `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 2h4m-2 4v6l3 2m6-2a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>`,
         barcode:   `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M8 6v12M11 6v12M15 6v12M19 6v12"/></svg>`,
         upload:    `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 16V4m0 0l-4 4m4-4l4 4"/></svg>`,
         download:  `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>`,
@@ -777,9 +845,9 @@
     function applyButtonIcons() {
       const map = [
         ["menuHitungsSvg", "clipboard"], ["menuGdSvg", "building"], ["menuDocMasukSvg", "docIn"],
-        ["menuDocKeluarSvg", "docOut"], ["menuAgingSvg", "clock"], ["menuBarcodeSvg", "barcode"],
-        ["menuUploadSvg", "upload"], ["menuDownloadLsoSvg", "download"], ["menuDownloadKksoSvg", "pdf"],
-        ["menuHistoriOpnameSvg", "calendar"], ["menuHistorisSvg", "history"],
+        ["menuDocKeluarSvg", "docOut"], ["menuAgingSvg", "clock"], ["menuDurasiOpnameSvg", "timer"],
+        ["menuBarcodeSvg", "barcode"], ["menuUploadSvg", "upload"], ["menuDownloadLsoSvg", "download"],
+        ["menuDownloadKksoSvg", "pdf"], ["menuHistoriOpnameSvg", "calendar"], ["menuHistorisSvg", "history"],
         ["histOpnameIcon", "history"], ["histMasukIcon", "docIn"], ["histKeluarIcon", "docOut"], ["histAgingIcon", "clock"]
       ];
       map.forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.innerHTML = iconSvg(key, "w-4 h-4"); });
@@ -793,7 +861,9 @@
       items: [], filteredItems: [], agingRows: [], agingHistoryRows: [],
       docMasukRows: [], docKeluarRows: [], docHistoryMasukRows: [], docHistoryKeluarRows: [],
       activeDocType: "MASUK", barcodeMap: {}, barcodeRows: [],
-      reviewPcode: "", editingPcode: "", pendingGd: "", isBusy: false
+      reviewPcode: "", editingPcode: "", editingStartTime: null,
+      durasiLogs: [], activeDurasiTab: "DETAIL",
+      pendingGd: "", isBusy: false
     };
 
     const camSession = {
@@ -811,6 +881,23 @@
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function formatTimeNow(d = new Date()) {
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    }
+    function parseTimeToSeconds(timeStr) {
+      const s = String(timeStr || "").trim();
+      const m = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (!m) return null;
+      return (Number(m[1]) * 3600) + (Number(m[2]) * 60) + Number(m[3] || 0);
+    }
+    function formatDurationSeconds(totalSec) {
+      if (totalSec === null || !Number.isFinite(totalSec)) return "-";
+      const sec = Math.max(0, Math.round(totalSec));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
     function normalizeDateOnly(val) {
       const s = String(val || "").trim();
@@ -911,6 +998,185 @@
         localStorage.setItem(getDocStorageKey("KELUAR"), JSON.stringify(state.docKeluarRows || []));
       } catch (_) {}
     }
+
+    // === STORAGE & HELPER DURASI OPNAME ===
+    function getDurasiStorageKey() {
+      const b = String(state.branchName || "CABANG").trim().toUpperCase().replace(/[^A-Z0-9_-]+/g, "_");
+      const g = String(state.gd || "GD").trim().toUpperCase().replace(/[^A-Z0-9_-]+/g, "_");
+      return `${DURASI_STORAGE_PREFIX}${b}_${g}`;
+    }
+    function loadLocalDurasiLogs() {
+      try {
+        state.durasiLogs = JSON.parse(localStorage.getItem(getDurasiStorageKey()) || "[]") || [];
+      } catch (_) {
+        state.durasiLogs = [];
+      }
+    }
+    function saveLocalDurasiLogs() {
+      try {
+        localStorage.setItem(getDurasiStorageKey(), JSON.stringify(state.durasiLogs || []));
+      } catch (_) {}
+    }
+    function recordDurasiOpname(item, startStr, endStr, diffSec) {
+      const divisi = normalizeDivLabel(item.divisiFilter || item.divisiName);
+      const user = String(state.user?.nama || state.user?.nik || "-").trim() || "-";
+      const tanggal = normalizeDateOnly(state.activeDate) || todayStr();
+      const entry = {
+        tanggal,
+        pcode: String(item.pcode || "").trim().toUpperCase(),
+        pcodename: String(item.pcodename || "").trim().toUpperCase(),
+        divisi,
+        user,
+        waktuMulai: startStr,
+        waktuSelesai: endStr,
+        selisihDetik: Math.max(0, Math.round(diffSec || 0)),
+        selisihLabel: formatDurationSeconds(diffSec)
+      };
+      state.durasiLogs.unshift(entry);
+      saveLocalDurasiLogs();
+    }
+    function getCombinedDurasiLogs() {
+      const logs = Array.isArray(state.durasiLogs) ? [...state.durasiLogs] : [];
+      const seenKeys = new Set(logs.map(l => `${l.tanggal}|${l.pcode}|${l.waktuSelesai}`));
+      (state.items || []).forEach(it => {
+        if (!hasAnyFisikInput(it)) return;
+        const jam = String(it.jam || "").trim();
+        if (!jam) return;
+        const tgl = normalizeDateOnly(it.tanggal) || todayStr();
+        const key = `${tgl}|${String(it.pcode || "").toUpperCase()}|${jam}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          logs.push({
+            tanggal: tgl,
+            pcode: String(it.pcode || "").trim().toUpperCase(),
+            pcodename: String(it.pcodename || "").trim().toUpperCase(),
+            divisi: normalizeDivLabel(it.divisiFilter || it.divisiName),
+            user: String(it.user || it.nama || state.user?.nama || "-").trim() || "-",
+            waktuMulai: jam,
+            waktuSelesai: jam,
+            selisihDetik: 0,
+            selisihLabel: "00:00:00"
+          });
+        }
+      });
+      return logs;
+    }
+
+    function openDurasiOpnameModal() {
+      loadLocalDurasiLogs();
+      document.getElementById("durasiOpnameSubtitle").textContent = `${state.branchName || "-"} • ${state.gd || "GD"} • Detail & Summary waktu opname`;
+      const logs = getCombinedDurasiLogs();
+      const dates = Array.from(new Set(logs.map(l => normalizeDateOnly(l.tanggal)).filter(Boolean))).sort().reverse();
+      const dateSel = document.getElementById("durasiDateFilter");
+      const prevDate = dateSel.value;
+      dateSel.innerHTML = `<option value="">Semua Tanggal</option>` + dates.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join("");
+      if (prevDate && dates.includes(prevDate)) dateSel.value = prevDate;
+      switchDurasiTab(state.activeDurasiTab || "DETAIL");
+      document.getElementById("durasiOpnameModal").classList.remove("hidden");
+    }
+    function closeDurasiOpnameModal() {
+      document.getElementById("durasiOpnameModal").classList.add("hidden");
+    }
+    function switchDurasiTab(tab) {
+      state.activeDurasiTab = tab === "SUMMARY" ? "SUMMARY" : "DETAIL";
+      const isSummary = state.activeDurasiTab === "SUMMARY";
+      document.getElementById("tabDurasiDetail").className = isSummary ? "py-1.5 rounded-md text-slate-600 hover:text-slate-900" : "py-1.5 rounded-md bg-white text-teal-800 shadow-sm";
+      document.getElementById("tabDurasiSummary").className = isSummary ? "py-1.5 rounded-md bg-white text-teal-800 shadow-sm" : "py-1.5 rounded-md text-slate-600 hover:text-slate-900";
+      document.getElementById("durasiDetailWrap").classList.toggle("hidden", isSummary);
+      document.getElementById("durasiSummaryWrap").classList.toggle("hidden", !isSummary);
+      renderDurasiOpname();
+    }
+    function getFilteredDurasiLogs() {
+      const df = document.getElementById("durasiDateFilter")?.value || "";
+      const q = (document.getElementById("durasiSearchInput")?.value || "").trim().toLowerCase();
+      return getCombinedDurasiLogs().filter(r => {
+        if (df && normalizeDateOnly(r.tanggal) !== df) return false;
+        if (!q) return true;
+        return [r.pcode, r.pcodename, r.user, r.divisi, r.waktuMulai, r.waktuSelesai, r.selisihLabel].join(" ").toLowerCase().includes(q);
+      });
+    }
+    function buildDurasiSummaryRows(logs) {
+      const map = new Map();
+      logs.forEach(r => {
+        const userKey = String(r.user || "-").trim().toUpperCase();
+        if (!map.has(userKey)) {
+          map.set(userKey, {
+            user: r.user || "-",
+            divisiSet: new Set(),
+            waktuMulai: r.waktuMulai || "",
+            waktuSelesai: r.waktuSelesai || "",
+            minSec: parseTimeToSeconds(r.waktuMulai),
+            maxSec: parseTimeToSeconds(r.waktuSelesai)
+          });
+        }
+        const agg = map.get(userKey);
+        const div = String(r.divisi || "").trim();
+        if (div && div !== "TIDAK ADA DIVISI") agg.divisiSet.add(div);
+        const sSec = parseTimeToSeconds(r.waktuMulai);
+        const eSec = parseTimeToSeconds(r.waktuSelesai);
+        if (sSec !== null && (agg.minSec === null || sSec < agg.minSec)) {
+          agg.minSec = sSec;
+          agg.waktuMulai = r.waktuMulai;
+        }
+        if (eSec !== null && (agg.maxSec === null || eSec > agg.maxSec)) {
+          agg.maxSec = eSec;
+          agg.waktuSelesai = r.waktuSelesai;
+        }
+      });
+      return Array.from(map.values()).map(agg => ({
+        user: agg.user,
+        divisi: Array.from(agg.divisiSet).join(",") || "-",
+        waktuMulai: agg.waktuMulai || "-",
+        waktuSelesai: agg.waktuSelesai || "-"
+      })).sort((a, b) => a.user.localeCompare(b.user));
+    }
+    function renderDurasiOpname() {
+      const logs = getFilteredDurasiLogs();
+      if (state.activeDurasiTab === "SUMMARY") {
+        const summary = buildDurasiSummaryRows(logs);
+        document.getElementById("durasiCountLabel").textContent = `${summary.length} user`;
+        document.getElementById("durasiSummaryBody").innerHTML = summary.length
+          ? summary.map(r => `<tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.user)}</td>
+              <td class="px-3 py-2 font-mono font-semibold text-teal-800 whitespace-nowrap">${escapeHtml(r.divisi)}</td>
+              <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuMulai)}</td>
+              <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuSelesai)}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="4" class="px-3 py-8 text-center text-slate-400">Belum ada data durasi opname.</td></tr>`;
+      } else {
+        document.getElementById("durasiCountLabel").textContent = `${logs.length} baris detail`;
+        document.getElementById("durasiDetailBody").innerHTML = logs.length
+          ? logs.map(r => `<tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.pcode)}</td>
+              <td class="px-3 py-2 text-slate-800">${escapeHtml(r.pcodename)}</td>
+              <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuMulai || "-")}</td>
+              <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuSelesai || "-")}</td>
+              <td class="px-3 py-2 font-mono font-bold text-teal-700 text-right whitespace-nowrap">${escapeHtml(r.selisihLabel || formatDurationSeconds(r.selisihDetik))}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Belum ada data durasi opname.</td></tr>`;
+      }
+    }
+    function exportDurasiCsv() {
+      const logs = getFilteredDurasiLogs();
+      if (!logs.length) return showToast("Tidak ada data durasi untuk diexport", true);
+      const df = document.getElementById("durasiDateFilter")?.value || "ALL";
+      let wsData = [];
+      if (state.activeDurasiTab === "SUMMARY") {
+        const summary = buildDurasiSummaryRows(logs);
+        wsData = [["USER", "DIVISI", "WAKTU MULAI", "WAKTU SELESAI"]].concat(
+          summary.map(r => [r.user, r.divisi, r.waktuMulai, r.waktuSelesai])
+        );
+      } else {
+        wsData = [["PCODE", "PCODENAME", "WAKTU MULAI", "WAKTU SELESAI", "SELISIH"]].concat(
+          logs.map(r => [r.pcode, r.pcodename, r.waktuMulai, r.waktuSelesai, r.selisihLabel || formatDurationSeconds(r.selisihDetik)])
+        );
+      }
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, `DURASI_${state.activeDurasiTab}`);
+      XLSX.writeFile(wb, `DURASI_OPNAME_${state.activeDurasiTab}_${state.gd || "GD"}_${df}.csv`);
+    }
+
     function getTodayDocs(type) {
       const arr = type === "KELUAR" ? state.docKeluarRows : state.docMasukRows;
       return (arr || []).filter(r => isToday(r.tanggal || r.tglInput || r.tglDokumen));
@@ -1089,7 +1355,7 @@
     }
 
     function logoutUser() { clearSession(); state.user = { nik: "", nama: "", jabatan: "", cabang: "" }; state.isHistoryView = false; state.selectedHistoryDate = ""; document.getElementById("gdSelectModal").classList.add("hidden"); document.getElementById("appShell").classList.add("hidden"); document.getElementById("loginScreen").classList.remove("hidden"); }
-    function enterApp() { loadLocalDocs(); applyRoleAndWhVisibility(); document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appShell").classList.remove("hidden"); syncFromServer(false); }
+    function enterApp() { loadLocalDocs(); loadLocalDurasiLogs(); applyRoleAndWhVisibility(); document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appShell").classList.remove("hidden"); syncFromServer(false); }
 
     async function openGdSelectModal() {
       applyRoleAndWhVisibility();
@@ -1308,7 +1574,7 @@
     }
 
     function goToDashboard() {
-      state.reviewPcode = ""; state.editingPcode = "";
+      state.reviewPcode = ""; state.editingPcode = ""; state.editingStartTime = null;
       document.getElementById("editHeader").classList.add("hidden"); document.getElementById("mainHeader").classList.remove("hidden");
       document.getElementById("reviewView").classList.add("hidden"); document.getElementById("editView").classList.add("hidden"); document.getElementById("listView").classList.remove("hidden");
       document.getElementById("bottomBar").classList.remove("hidden");
@@ -1344,6 +1610,7 @@
       if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only): Tidak dapat mengedit data tanggal sebelumnya.", true);
       const it = state.items.find(i => i.pcode.toLowerCase() === String(pcode).toLowerCase()); if (!it) return;
       state.editingPcode = it.pcode;
+      state.editingStartTime = new Date();
       document.getElementById("mainHeader").classList.add("hidden"); document.getElementById("editHeader").classList.remove("hidden");
       document.getElementById("editHeaderTitle").textContent = "INPUT FISIK";
       document.getElementById("listView").classList.add("hidden"); document.getElementById("reviewView").classList.add("hidden"); document.getElementById("editView").classList.remove("hidden");
@@ -1363,7 +1630,7 @@
     function appendOp(id, op) { const el = document.getElementById(id); el.value += op; el.focus(); recalcEditView(); }
     function recalcEditView() {
       ["editKarton","editTengah","editKecil"].forEach((id, i) => {
-        const target = ["convKartonVal","convTengahVal","convKecilVal"][i], v = document.getElementById(id).value.trim();
+        const target = ["convKartonVal","convTengahVal","convTengahVal"].map((x, idx) => ["convKartonVal","convTengahVal","convKecilVal"][idx])[i], v = document.getElementById(id).value.trim();
         document.getElementById(target).textContent = v ? formatDotNumber(evalSafeExpr(v)) : "-";
       });
     }
@@ -1385,11 +1652,19 @@
     function saveEditView() {
       if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only): Tidak dapat menyimpan perubahan.", true);
       const it = state.items.find(i => i.pcode.toLowerCase() === state.editingPcode.toLowerCase()); if (!it) return;
+      const now = new Date();
+      const startDate = state.editingStartTime instanceof Date ? state.editingStartTime : now;
+      const startStr = formatTimeNow(startDate);
+      const endStr = formatTimeNow(now);
+      const diffSec = Math.max(0, (now.getTime() - startDate.getTime()) / 1000);
+      recordDurasiOpname(it, startStr, endStr, diffSec);
+      state.editingStartTime = null;
+
       const kartonFisik = document.getElementById("editKarton").value.trim(), tengahFisik = document.getElementById("editTengah").value.trim(), kecilFisik = document.getElementById("editKecil").value.trim();
       const sel = computeSelisihInfo({ ...it, kartonFisik, tengahFisik, kecilFisik });
       const panelOpen = isWh01Active() && !document.getElementById("editAgingPanel").classList.contains("hidden");
       const agingEntries = panelOpen ? Array.from(document.querySelectorAll("#editAgingRowsWrap .aging-row")).map(r => ({ periode: r.querySelector(".ag-periode").value.trim(), tahun: r.querySelector(".ag-tahun").value.trim(), qty: r.querySelector(".ag-qty").value.trim() })).filter(x => x.periode || x.tahun || x.qty) : [];
-      it.kartonFisik = kartonFisik; it.tengahFisik = tengahFisik; it.kecilFisik = kecilFisik; it.selisih = sel.raw; it.tanggal = state.activeDate || todayStr();
+      it.kartonFisik = kartonFisik; it.tengahFisik = tengahFisik; it.kecilFisik = kecilFisik; it.selisih = sel.raw; it.tanggal = state.activeDate || todayStr(); it.jam = endStr;
       if (panelOpen) {
         state.agingRows = state.agingRows.filter(r => r.pcode.toUpperCase() !== it.pcode.toUpperCase());
         agingEntries.forEach(a => state.agingRows.push({ pcode: it.pcode, pcodename: it.pcodename, periode: a.periode, tahun: a.tahun, qty: a.qty, tanggal: it.tanggal, nama: state.user.nama, cabang: state.branchName, gd: state.gd }));
@@ -1539,7 +1814,7 @@
   <title>KKSO - ${escapeHtml(branch)} - ${escapeHtml(wh)}</title>
   <style>
     @page { size: A4 landscape; margin: 7mm; }
-- { box-sizing: border-box; }
+    * { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 8.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .hdr-wrap { width: 100%; margin-bottom: 8px; padding: 2px 0; }
     .hdr-table { width: 100%; border-collapse: collapse; border: none; }
