@@ -529,6 +529,7 @@
                 <th class="px-3 py-2 font-extrabold min-w-[180px]">PCODENAME</th>
                 <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU MULAI</th>
                 <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU SELESAI</th>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">TOTAL DURASI</th>
                 <th class="px-3 py-2 font-extrabold text-right whitespace-nowrap">SELISIH</th>
               </tr>
             </thead>
@@ -545,6 +546,7 @@
                 <th class="px-3 py-2 font-extrabold whitespace-nowrap">DIVISI</th>
                 <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU MULAI</th>
                 <th class="px-3 py-2 font-extrabold whitespace-nowrap">WAKTU SELESAI</th>
+                <th class="px-3 py-2 font-extrabold whitespace-nowrap">TOTAL DURASI</th>
               </tr>
             </thead>
             <tbody id="durasiSummaryBody" class="divide-y divide-slate-200"></tbody>
@@ -793,7 +795,7 @@
   <div id="toast" class="hidden fixed bottom-20 right-4 z-50 px-4 py-2 rounded bg-slate-900 text-white text-xs font-bold shadow"></div>
 
   <script>
-    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyuXgTCGmMMXxkwCDcHrHtY_A6zyiHO6Jgr3A9zbQ6fBAGu98_2vERtfRqDsuNquthc/exec";
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyGWph6e3jPqOlHYAtQONCQosDzlDy_Blb8GVIOxB4i1gS_mcJqJe4W_uwPlAucxkT1/exec";
     const CUSTOM_LOGO_URL = "https://drive.google.com/thumbnail?id=1B_uekHtcGeO8JsXDqpzk7fu8MsplHt55&sz=w400";
     const SERVER_STORAGE_KEY = "TOOLS_OPNAME_API_URL_V1";
     const PRIVILEGED_ROLES = new Set(["BOM", "AOM", "AOS", "KEPALA GUDANG"]);
@@ -984,6 +986,14 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       const s = sec % 60;
       return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
+    function computeDurationLabel(startStr, endStr) {
+      const sSec = parseTimeToSeconds(startStr);
+      const eSec = parseTimeToSeconds(endStr);
+      if (sSec === null || eSec === null) return "-";
+      let diff = eSec - sSec;
+      if (diff < 0) diff += 86400;
+      return formatDurationSeconds(diff);
+    }
     function normalizeDateOnly(val) {
       const s = String(val || "").trim();
       if (!s) return "";
@@ -1123,6 +1133,7 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
         user,
         waktuMulai: startStr,
         waktuSelesai: endStr,
+        totalDurasi: computeDurationLabel(startStr, endStr),
         selisihStock: selInfo.raw,
         selisihKind: selInfo.kind
       };
@@ -1161,6 +1172,7 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
             user: String(it.user || it.nama || state.user?.nama || "-").trim() || "-",
             waktuMulai: jam,
             waktuSelesai: jam,
+            totalDurasi: "00:00:00",
             selisihStock: selInfo.raw,
             selisihKind: selInfo.kind
           });
@@ -1200,7 +1212,8 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
         if (df && normalizeDateOnly(r.tanggal) !== df) return false;
         if (!q) return true;
         const selDisp = getDurasiSelisihDisplay(r).label;
-        return [r.pcode, r.pcodename, r.user, r.divisi, r.waktuMulai, r.waktuSelesai, selDisp].join(" ").toLowerCase().includes(q);
+        const totalDur = r.totalDurasi || computeDurationLabel(r.waktuMulai, r.waktuSelesai);
+        return [r.pcode, r.pcodename, r.user, r.divisi, r.waktuMulai, r.waktuSelesai, totalDur, selDisp].join(" ").toLowerCase().includes(q);
       });
     }
     function buildDurasiSummaryRows(logs) {
@@ -1231,12 +1244,18 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
           agg.waktuSelesai = r.waktuSelesai;
         }
       });
-      return Array.from(map.values()).map(agg => ({
-        user: agg.user,
-        divisi: Array.from(agg.divisiSet).join(",") || "-",
-        waktuMulai: agg.waktuMulai || "-",
-        waktuSelesai: agg.waktuSelesai || "-"
-      })).sort((a, b) => a.user.localeCompare(b.user));
+      return Array.from(map.values()).map(agg => {
+        const totalDurasi = (agg.minSec !== null && agg.maxSec !== null)
+          ? formatDurationSeconds(agg.maxSec >= agg.minSec ? (agg.maxSec - agg.minSec) : (agg.maxSec - agg.minSec + 86400))
+          : "-";
+        return {
+          user: agg.user,
+          divisi: Array.from(agg.divisiSet).join(",") || "-",
+          waktuMulai: agg.waktuMulai || "-",
+          waktuSelesai: agg.waktuSelesai || "-",
+          totalDurasi
+        };
+      }).sort((a, b) => a.user.localeCompare(b.user));
     }
     function renderDurasiOpname() {
       const logs = getFilteredDurasiLogs();
@@ -1250,23 +1269,26 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
               <td class="px-3 py-2 font-mono font-semibold text-teal-800 whitespace-nowrap">${escapeHtml(r.divisi)}</td>
               <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuMulai)}</td>
               <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuSelesai)}</td>
+              <td class="px-3 py-2 font-mono font-bold text-teal-800 whitespace-nowrap">${escapeHtml(r.totalDurasi)}</td>
             </tr>`).join("")
-          : `<tr><td colspan="4" class="px-3 py-8 text-center text-slate-400">Belum ada data durasi opname.</td></tr>`;
+          : `<tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Belum ada data durasi opname.</td></tr>`;
       } else {
         document.getElementById("durasiCountLabel").textContent = `${logs.length} baris detail`;
         document.getElementById("durasiDetailBody").innerHTML = logs.length
           ? logs.map(r => {
               const sel = getDurasiSelisihDisplay(r);
               const cls = sel.kind === "zero" ? "text-emerald-600" : (sel.kind === "plus" ? "text-blue-700" : "text-[#d92d20]");
+              const totalDur = r.totalDurasi || computeDurationLabel(r.waktuMulai, r.waktuSelesai);
               return `<tr class="hover:bg-slate-50">
                 <td class="px-3 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.pcode)}</td>
                 <td class="px-3 py-2 text-slate-800">${escapeHtml(r.pcodename)}</td>
                 <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuMulai || "-")}</td>
                 <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.waktuSelesai || "-")}</td>
+                <td class="px-3 py-2 font-mono font-bold text-teal-800 whitespace-nowrap">${escapeHtml(totalDur)}</td>
                 <td class="px-3 py-2 font-mono font-bold ${allowPriv ? cls : "text-slate-400"} text-right whitespace-nowrap">${allowPriv ? escapeHtml(sel.label) : "-"}</td>
               </tr>`;
             }).join("")
-          : `<tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Belum ada data durasi opname.</td></tr>`;
+          : `<tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">Belum ada data durasi opname.</td></tr>`;
       }
     }
     function exportDurasiCsv() {
@@ -1276,12 +1298,12 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       let wsData = [];
       if (state.activeDurasiTab === "SUMMARY") {
         const summary = buildDurasiSummaryRows(logs);
-        wsData = [["USER", "DIVISI", "WAKTU MULAI", "WAKTU SELESAI"]].concat(
-          summary.map(r => [r.user, r.divisi, r.waktuMulai, r.waktuSelesai])
+        wsData = [["USER", "DIVISI", "WAKTU MULAI", "WAKTU SELESAI", "TOTAL DURASI"]].concat(
+          summary.map(r => [r.user, r.divisi, r.waktuMulai, r.waktuSelesai, r.totalDurasi])
         );
       } else {
-        wsData = [["PCODE", "PCODENAME", "WAKTU MULAI", "WAKTU SELESAI", "SELISIH"]].concat(
-          logs.map(r => [r.pcode, r.pcodename, r.waktuMulai, r.waktuSelesai, getDurasiSelisihDisplay(r).label])
+        wsData = [["PCODE", "PCODENAME", "WAKTU MULAI", "WAKTU SELESAI", "TOTAL DURASI", "SELISIH"]].concat(
+          logs.map(r => [r.pcode, r.pcodename, r.waktuMulai, r.waktuSelesai, r.totalDurasi || computeDurationLabel(r.waktuMulai, r.waktuSelesai), getDurasiSelisihDisplay(r).label])
         );
       }
       const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -1933,7 +1955,7 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
   <title>KKSO - ${escapeHtml(branch)} - ${escapeHtml(wh)}</title>
   <style>
     @page { size: A4 landscape; margin: 7mm; }
-    * { box-sizing: border-box; }
+- { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 8.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .hdr-wrap { width: 100%; margin-bottom: 8px; padding: 2px 0; }
     .hdr-table { width: 100%; border-collapse: collapse; border: none; }
