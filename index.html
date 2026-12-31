@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TOOLS OPNAME - ELITE TEAM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+  <style>
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #eef1f5; color: #1f2937; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes scanLaser {
+      0% { top: 8%; opacity: 0.7; }
+      50% { top: 90%; opacity: 1; }
+      100% { top: 8%; opacity: 0.7; }
+    }
+    .scan-laser-line {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 2.5px;
+      background: #ef4444;
+      box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.85);
+      border-radius: 9999px;
+      animation: scanLaser 2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden">
+
+  <!-- LOGIN & BUAT AKUN -->
+  <section id="loginScreen" class="min-h-screen flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-lg shadow border border-slate-200 overflow-hidden">
+      <div class="bg-[#e52b27] text-white px-4 sm:px-5 py-3.5 flex items-center gap-3">
+        <div id="loginLogoWrap" class="w-11 h-11 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden"></div>
+        <div class="min-w-0">
+          <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-red-100">PT CIPTA NIAGA SEMESTA</div>
+          <h1 class="text-base font-extrabold leading-tight">TOOLS OPNAME</h1>
+          <div class="text-[11px] text-red-100/95 mt-0.5">Versi 12.01.26</div>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-5 pt-3.5">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-md text-xs font-bold">
+          <button id="tabLogin" type="button" onclick="switchAuthTab('login')" class="py-1.5 rounded bg-white text-[#e52b27] shadow-sm">Login</button>
+          <button id="tabRegister" type="button" onclick="switchAuthTab('register')" class="py-1.5 rounded text-slate-600 hover:text-slate-900">Buat Akun Baru</button>
+        </div>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="off" class="p-4 sm:p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">NIK</label>
+          <input id="loginNik" type="text" required placeholder="Masukkan NIK" class="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#e52b27]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">PASSWORD</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" required placeholder="Masukkan Password" class="w-full px-3 py-2 pr-16 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#e52b27]" />
+            <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500 hover:text-slate-800 px-1.5 py-0.5">Lihat</button>
+          </div>
+        </div>
+        <button id="btnLogin" type="submit" class="w-full py-2.5 rounded bg-[#e52b27] hover:bg-red-700 text-white text-sm font-bold disabled:opacity-60">Masuk</button>
+      </form>
+
+      <form id="registerForm" onsubmit="handleRegister(event)" autocomplete="off" class="hidden p-4 sm:p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">NIK</label>
+          <input id="regNik" type="text" required placeholder="Contoh: 140134" class="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#e52b27]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">NAMA</label>
+          <input id="regNama" type="text" required placeholder="Nama lengkap" class="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#e52b27]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">JABATAN</label>
+          <select id="regJabatan" required class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#e52b27]">
+            <option value="">-- Pilih jabatan --</option>
+            <option value="BOM">BOM</option>
+            <option value="AOM">AOM</option>
+            <option value="AOS">AOS</option>
+            <option value="KEPALA GUDANG">KEPALA GUDANG</option>
+            <option value="CHECKER GUDANG">CHECKER GUDANG</option>
+            <option value="HELPER GUDANG">HELPER GUDANG</option>
+          </select>
+        </div>
+        <div class="relative">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-xs font-bold text-slate-700">CABANG (SUBDIST_NM)</label>
+            <span id="branchListCount" class="text-[11px] text-slate-500 shrink-0">0 cabang</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="branchSearchInput" type="text" autocomplete="off" required placeholder="Ketik untuk cari cabang..." oninput="filterBranchOptions()" onfocus="openBranchDropdown()" class="flex-1 min-w-0 px-3 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#e52b27]" />
+            <label class="px-3 py-2 rounded bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer shrink-0">
+              Upload EDI
+              <input id="regEdiFileInput" type="file" accept=".txt,.csv" class="hidden" onchange="handleRegisterEdiUpload(event)" />
+            </label>
+          </div>
+          <input id="loginBranch" type="hidden" />
+          <div id="branchDropdown" class="hidden mt-1 max-h-44 overflow-y-auto border border-slate-200 rounded bg-white shadow-sm divide-y divide-slate-100 text-xs"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">PASSWORD</label>
+          <input id="regPassword" type="password" required placeholder="Minimal 4 karakter" class="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#e52b27]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">KONFIRMASI PASSWORD</label>
+          <input id="regPasswordConfirm" type="password" required placeholder="Ulangi password" class="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#e52b27]" />
+        </div>
+        <button id="btnRegister" type="submit" class="w-full py-2.5 rounded bg-[#e52b27] hover:bg-red-700 text-white text-sm font-bold disabled:opacity-60">Buat Akun Baru</button>
+      </form>
+
+      <div id="authFeedback" class="hidden mx-4 sm:mx-5 mb-4 px-3 py-2 rounded text-xs font-semibold"></div>
+      <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 text-center font-semibold">
+        Versi 12.01.26
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL PILIH GD -->
+  <div id="gdSelectModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-[#e52b27] text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-red-100">PILIH GUDANG OPNAME</div>
+          <h3 id="gdModalBranchLabel" class="text-sm font-extrabold">CABANG</h3>
+        </div>
+        <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-100 hover:text-white">Keluar</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div id="gdOptionList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        <div id="gdEmptyNotice" class="hidden p-3 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+          <div>Belum ada data GD dengan <b>STOCK &gt; 0</b> di EDI cabang ini.</div>
+          <label id="gdModalUploadLabel" class="inline-flex items-center px-3 py-1.5 rounded bg-slate-900 text-white font-bold cursor-pointer">
+            Upload EDI Sekarang
+            <input type="file" accept=".txt,.csv" class="hidden" onchange="handleGdModalEdiUpload(event)" />
+          </label>
+        </div>
+        <button type="button" onclick="confirmGdSelection()" id="btnConfirmGd" class="w-full py-2.5 rounded bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold">Mulai Opname</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHELL UTAMA -->
+  <div id="appShell" class="hidden w-full max-w-[1160px] mx-auto px-2 sm:px-6 pt-2 sm:pt-4 pb-24">
+    <div class="bg-white rounded-md shadow-sm border border-slate-200 overflow-hidden">
+
+      <header id="mainHeader" class="bg-[#e52b27] text-white px-3 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" onclick="openDrawer()" aria-label="Menu" class="p-1.5 rounded hover:bg-white/15 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 class="text-sm font-extrabold tracking-wide uppercase truncate">HITUNG FISIK</h1>
+            <p id="headerBranchMeta" class="text-[10px] text-red-100 truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0 relative">
+          <button type="button" onclick="openGdSelectModal()" class="px-2 py-1 rounded bg-white/15 hover:bg-white/25 text-[10px] font-extrabold uppercase"><span id="headerGdBadge">GD</span></button>
+          <label id="headerUploadEdiLabel" title="Upload EDI" class="cursor-pointer p-1.5 rounded hover:bg-white/15">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 16V4m0 0l-4 4m4-4l4 4" /></svg>
+            <input type="file" accept=".txt,.csv" class="hidden" onchange="handleEdiFileUpload(event)" />
+          </label>
+          <button type="button" onclick="toggleSearchBar()" title="Cari &amp; Scan" class="p-1.5 rounded hover:bg-white/15">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+          </button>
+          <button type="button" onclick="syncFromServer(true)" title="Sync" class="p-1.5 rounded hover:bg-white/15">
+            <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          </button>
+          <button type="button" onclick="toggleMoreMenu()" title="Lainnya" class="p-1.5 rounded hover:bg-white/15">⋮</button>
+          <div id="moreMenuDropdown" class="hidden absolute right-0 top-10 z-40 w-48 bg-white text-slate-800 rounded-md shadow-lg border border-slate-200 py-1 text-xs">
+            <button type="button" onclick="toggleMoreMenu(); openServerModal();" class="w-full text-left px-3 py-2 hover:bg-slate-100 font-bold">Pengaturan Server</button>
+          </div>
+        </div>
+      </header>
+
+      <header id="editHeader" class="hidden bg-[#e52b27] text-white px-3 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" onclick="goToDashboard()" class="p-1.5 rounded hover:bg-white/15 shrink-0">←</button>
+          <div class="min-w-0">
+            <div id="editHeaderTitle" class="text-sm font-extrabold uppercase truncate">REVIEW FISIK</div>
+            <div id="editHeaderSub" class="text-[10px] text-red-100 truncate"></div>
+          </div>
+        </div>
+        <button type="button" onclick="syncFromServer(true)" class="p-1.5 rounded hover:bg-white/15">↻</button>
+      </header>
+
+      <div class="px-3 py-1.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500 bg-white">
+        <div class="flex items-center gap-1.5 min-w-0 flex-1">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-[#12a150] shrink-0"></span>
+          <span id="statusText" class="truncate">Siap</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
+          <span id="barcodeCountBadge" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">0 barcode</span>
+          <span id="summaryCounts" class="font-semibold text-slate-600">0 item</span>
+        </div>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="listView">
+        <div id="searchBar" class="hidden px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5">
+          <input id="searchInput" type="text" placeholder="Cari PCODE, nama, barcode..." oninput="renderItemList()" class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs" />
+          <button type="button" id="btnMainScan" onclick="toggleMainScanner()" class="px-2.5 py-1.5 rounded bg-slate-900 text-white text-xs font-bold">Scan</button>
+          <label class="px-2 py-1.5 rounded border border-slate-300 bg-white text-xs font-semibold cursor-pointer">File<input type="file" accept="image/*" class="hidden" onchange="scanFromPhotoFile(event,'main')" /></label>
+          <button type="button" onclick="toggleSearchBar()" class="px-2 py-1.5 rounded border border-slate-300 text-xs font-semibold">Tutup</button>
+        </div>
+
+        <div id="scanPickBox" class="hidden px-3 py-2 bg-amber-50 border-b border-amber-200 text-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span id="scanPickTitle" class="font-bold text-amber-900">Pilih PCODE:</span>
+            <button type="button" onclick="document.getElementById('scanPickBox').classList.add('hidden')" class="text-amber-800 font-bold">✕</button>
+          </div>
+          <div id="scanPickList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- FILTER RINGKAS -->
+        <div class="px-3 py-2 border-b border-slate-200 grid grid-cols-2 gap-2 bg-white text-[11px]">
+          <div class="flex items-center gap-1 min-w-0">
+            <label for="filterStatusSelect" class="font-bold text-slate-500 shrink-0">Selisih:</label>
+            <select id="filterStatusSelect" onchange="renderItemList()" class="flex-1 min-w-0 px-2 py-1.5 rounded border border-slate-300 bg-white text-[11px]">
+              <option value="ALL">Semua</option>
+              <option value="DIFF">Ada Selisih</option>
+              <option value="DONE">Sudah</option>
+              <option value="PENDING">Belum</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1 min-w-0">
+            <label for="filterDivisiSelect" class="font-bold text-slate-500 shrink-0">Divisi:</label>
+            <select id="filterDivisiSelect" onchange="renderItemList()" class="flex-1 min-w-0 px-2 py-1.5 rounded border border-slate-300 bg-white text-[11px]">
+              <option value="">Semua</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="itemList" class="divide-y divide-slate-200 bg-white"></div>
+      </div>
+
+      <!-- REVIEW VIEW -->
+      <div id="reviewView" class="hidden p-3 sm:p-5 bg-[#eef1f5] space-y-3">
+        <div class="bg-white rounded-md border border-slate-200 p-3.5 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div id="revPcode" class="text-sm font-extrabold text-[#d92d20] tabular-nums"></div>
+            <div id="revName" class="text-sm font-extrabold text-slate-900 mt-0.5 break-words"></div>
+          </div>
+          <span id="revDivBadge" class="shrink-0 text-[10px] font-bold px-2 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200"></span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white rounded-md border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500">KARTON</div><div id="revKartonRaw" class="text-xs font-mono font-bold mt-1">-</div><div class="text-[10px] text-slate-500 mt-1">Total: <strong id="revKartonTotal">-</strong></div></div>
+          <div class="bg-white rounded-md border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500">TENGAH</div><div id="revTengahRaw" class="text-xs font-mono font-bold mt-1">-</div><div class="text-[10px] text-slate-500 mt-1">Total: <strong id="revTengahTotal">-</strong></div></div>
+          <div class="bg-white rounded-md border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500">KECIL</div><div id="revKecilRaw" class="text-xs font-mono font-bold mt-1">-</div><div class="text-[10px] text-slate-500 mt-1">Total: <strong id="revKecilTotal">-</strong></div></div>
+        </div>
+        <div id="revDocBox" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="bg-blue-50/70 rounded-md border border-blue-200 p-3 space-y-1.5">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-extrabold text-blue-900">DOKUMEN MASUK</span><button type="button" id="btnRevAddDocMasuk" onclick="openDocModal('MASUK', state.reviewPcode)" class="hidden px-2 py-0.5 rounded bg-blue-700 text-white text-[10px] font-bold">+ Input</button></div>
+            <div id="revDocMasukList" class="space-y-1 text-xs"></div>
+          </div>
+          <div class="bg-emerald-50/70 rounded-md border border-emerald-200 p-3 space-y-1.5">
+            <div class="flex items-center justify-between"><span class="text-[11px] font-extrabold text-emerald-900">DOKUMEN KELUAR</span><button type="button" id="btnRevAddDocKeluar" onclick="openDocModal('KELUAR', state.reviewPcode)" class="hidden px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold">+ Input</button></div>
+            <div id="revDocKeluarList" class="space-y-1 text-xs"></div>
+          </div>
+        </div>
+        <div id="revAgingBox" class="hidden bg-amber-50/70 rounded-md border border-amber-300 p-3 space-y-1.5">
+          <div class="text-[11px] font-extrabold text-amber-900">AGING STOCK</div>
+          <div id="revAgingList" class="space-y-1 text-xs"></div>
+        </div>
+        <div class="flex justify-end"><button type="button" onclick="openEditView(state.reviewPcode)" class="px-6 py-2.5 rounded-md bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold">Edit</button></div>
+      </div>
+
+      <!-- EDIT VIEW -->
+      <div id="editView" class="hidden p-3 sm:p-5 bg-[#eef1f5] space-y-3">
+        <div class="bg-white rounded-md border border-slate-200 p-3.5 flex items-start justify-between gap-2">
+          <div><div id="editPcode" class="text-sm font-extrabold text-[#d92d20] tabular-nums"></div><div id="editName" class="text-sm font-extrabold text-slate-900 mt-0.5"></div></div>
+          <span id="editConvBadge" class="text-[10px] font-semibold px-2 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200"></span>
+        </div>
+        <div class="bg-white rounded-md border border-slate-200 p-3.5">
+          <div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold uppercase">KARTON FISIK</label><div class="flex gap-1"><button type="button" onclick="appendOp('editKarton','*')" class="w-7 h-6 rounded border text-xs font-bold">*</button><button type="button" onclick="appendOp('editKarton','+')" class="w-7 h-6 rounded border text-xs font-bold">+</button><button type="button" onclick="appendOp('editKarton','-')" class="w-7 h-6 rounded border text-xs font-bold">-</button></div></div>
+          <textarea id="editKarton" rows="2" oninput="recalcEditView()" class="w-full px-3 py-2 rounded border border-slate-300 text-sm tabular-nums"></textarea>
+          <div class="mt-1.5 flex justify-between text-[11px] text-slate-500"><span class="edit-doc-summary">Masuk: <strong id="docInKartonVal">0</strong> • Keluar: <strong id="docOutKartonVal">0</strong></span><span>Total: <strong id="convKartonVal">-</strong></span></div>
+        </div>
+        <div class="bg-white rounded-md border border-slate-200 p-3.5">
+          <div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold uppercase">TENGAH FISIK</label><div class="flex gap-1"><button type="button" onclick="appendOp('editTengah','*')" class="w-7 h-6 rounded border text-xs font-bold">*</button><button type="button" onclick="appendOp('editTengah','+')" class="w-7 h-6 rounded border text-xs font-bold">+</button><button type="button" onclick="appendOp('editTengah','-')" class="w-7 h-6 rounded border text-xs font-bold">-</button></div></div>
+          <textarea id="editTengah" rows="2" oninput="recalcEditView()" class="w-full px-3 py-2 rounded border border-slate-300 text-sm tabular-nums"></textarea>
+          <div class="mt-1.5 flex justify-between text-[11px] text-slate-500"><span class="edit-doc-summary">Masuk: <strong id="docInTengahVal">0</strong> • Keluar: <strong id="docOutTengahVal">0</strong></span><span>Total: <strong id="convTengahVal">-</strong></span></div>
+        </div>
+        <div class="bg-white rounded-md border border-slate-200 p-3.5">
+          <div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold uppercase">KECIL FISIK</label><div class="flex gap-1"><button type="button" onclick="appendOp('editKecil','*')" class="w-7 h-6 rounded border text-xs font-bold">*</button><button type="button" onclick="appendOp('editKecil','+')" class="w-7 h-6 rounded border text-xs font-bold">+</button><button type="button" onclick="appendOp('editKecil','-')" class="w-7 h-6 rounded border text-xs font-bold">-</button></div></div>
+          <textarea id="editKecil" rows="2" oninput="recalcEditView()" class="w-full px-3 py-2 rounded border border-slate-300 text-sm tabular-nums"></textarea>
+          <div class="mt-1.5 flex justify-between text-[11px] text-slate-500"><span class="edit-doc-summary">Masuk: <strong id="docInKecilVal">0</strong> • Keluar: <strong id="docOutKecilVal">0</strong></span><span>Total: <strong id="convKecilVal">-</strong></span></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openReviewView(state.editingPcode)" class="px-4 py-3 rounded-md bg-white border border-slate-300 text-sm font-bold text-slate-700">Batal</button>
+          <button type="button" id="btnToggleEditAging" onclick="toggleEditAgingPanel()" class="px-4 py-3 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold">Aging Stock</button>
+          <button type="button" onclick="saveEditView()" class="flex-1 py-3 rounded-md bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold">Simpan</button>
+        </div>
+        <div id="editAgingPanel" class="hidden bg-amber-50 rounded-md border border-amber-300 p-3 space-y-2">
+          <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-amber-900">AGING STOCK (PERIODE / TAHUN / QTY)</span><button type="button" onclick="toggleEditAgingPanel(false)" class="text-xs font-bold text-amber-800">Tutup</button></div>
+          <div id="editAgingRowsWrap" class="space-y-2"></div>
+          <button type="button" onclick="addAgingRow('','','','editAgingRowsWrap')" class="px-3 py-1.5 rounded bg-white border border-amber-300 text-xs font-bold text-amber-900">+ Tambah Baris</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR -->
+    <div id="bottomBar" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg">
+      <div class="max-w-[1160px] mx-auto px-3 py-2 flex items-center justify-center gap-3">
+        <button type="button" onclick="goToDashboard()" class="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#e52b27] hover:bg-red-700 text-white text-xs font-extrabold tracking-wide shadow-sm">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+          </svg>
+          <span>DASHBOARD</span>
+        </button>
+        <button type="button" onclick="startCameraScan('main')" class="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#111827] hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide shadow-sm">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M7 12h10" />
+          </svg>
+          <span>Scan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER -->
+  <div id="drawerBackdrop" onclick="closeDrawer()" class="hidden fixed inset-0 z-40 bg-black/45"></div>
+  <aside id="drawerPanel" class="hidden fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[85vw] bg-white shadow-2xl flex flex-col">
+    <div class="bg-[#e52b27] text-white px-4 py-4 flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="drawerLogoWrap" class="w-10 h-10 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden"></div>
+        <div class="min-w-0">
+          <div class="text-sm font-black uppercase">TOOLS OPNAME</div>
+          <div class="text-[11px] text-red-100 truncate">PT. CIPTA NIAGA SEMESTA</div>
+          <div class="text-[10px] text-red-100/90 truncate">Created by Muhamad Arif</div>
+        </div>
+      </div>
+      <button type="button" onclick="closeDrawer()" class="text-white text-xl leading-none">✕</button>
+    </div>
+    <nav class="px-3 py-3 space-y-1 flex-1 overflow-y-auto text-[13px]">
+      <button type="button" onclick="closeDrawer(); goToDashboard();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl bg-[#fff1f0] text-[#d92d20] font-extrabold"><span id="menuHitungsSvg"></span><span>HITUNG FISIK</span></button>
+      <button type="button" onclick="closeDrawer(); openGdSelectModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuGdSvg"></span><span>GANTI GUDANG (GD)</span></button>
+      <button type="button" id="menuDocMasuk" onclick="closeDrawer(); openDocModal('MASUK');" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-blue-50 text-blue-800 font-bold"><span id="menuDocMasukSvg"></span><span>INPUT DOKUMEN MASUK (WH01)</span></button>
+      <button type="button" id="menuDocKeluar" onclick="closeDrawer(); openDocModal('KELUAR');" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-emerald-800 font-bold"><span id="menuDocKeluarSvg"></span><span>INPUT DOKUMEN KELUAR (WH01)</span></button>
+      <button type="button" id="menuAgingStock" onclick="closeDrawer(); openAgingSummaryModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-800 font-bold"><span id="menuAgingSvg"></span><span>AGING STOCK (WH01)</span></button>
+      <button type="button" onclick="closeDrawer(); openBarcodeModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuBarcodeSvg"></span><span>UPDATE BARCODE</span></button>
+      <label id="drawerUploadEdiLabel" class="flex items-center gap-2.5 w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-semibold cursor-pointer"><span id="menuUploadSvg"></span><span>UPLOAD EDI STOCK</span><input type="file" accept=".txt,.csv" class="hidden" onchange="handleEdiFileUpload(event)" /></label>
+      <button type="button" id="menuDownloadData" onclick="closeDrawer(); openDownloadMenuModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuDownloadSvg"></span><span>DOWNLOAD DATA</span></button>
+      <button type="button" id="menuHistoris" onclick="closeDrawer(); openHistoryPickerModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-900 font-bold"><span id="menuHistorisSvg"></span><span>HISTORIS</span></button>
+    </nav>
+    <div class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+      <span id="drawerUserInfo" class="truncate">-</span>
+      <button type="button" onclick="logoutUser()" class="font-bold text-[#d92d20] shrink-0 ml-2">Keluar</button>
+    </div>
+  </aside>
+
+  <!-- FULLSCREEN SCANNER (UTAMA) -->
+  <div id="scannerBox" class="hidden fixed inset-0 z-[70] bg-black overflow-hidden">
+    <video id="scannerVideo" class="absolute inset-0 w-full h-full object-cover" playsinline webkit-playsinline muted autoplay></video>
+    <div class="absolute top-0 inset-x-0 z-20 flex items-center justify-between p-4 pt-6 bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+      <div class="bg-black/45 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10">
+        <div class="text-white text-sm font-bold leading-tight">Scan Barcode Produk</div>
+        <div class="text-white/75 text-[11px] leading-tight mt-0.5">Smart Scan • Otomatis & Cepat</div>
+      </div>
+      <button type="button" onclick="stopMainScanner()" aria-label="Tutup Scanner" class="w-10 h-10 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none px-6">
+      <div class="relative w-full max-w-[300px] h-[180px] rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]">
+        <div class="absolute -top-0.5 -left-0.5 w-8 h-8 border-t-4 border-l-4 border-red-500 rounded-tl-xl"></div>
+        <div class="absolute -top-0.5 -right-0.5 w-8 h-8 border-t-4 border-r-4 border-red-500 rounded-tr-xl"></div>
+        <div class="absolute -bottom-0.5 -left-0.5 w-8 h-8 border-b-4 border-l-4 border-red-500 rounded-bl-xl"></div>
+        <div class="absolute -bottom-0.5 -right-0.5 w-8 h-8 border-b-4 border-r-4 border-red-500 rounded-br-xl"></div>
+        <div class="scan-laser-line"></div>
+      </div>
+    </div>
+    <div class="absolute bottom-0 inset-x-0 z-20 p-4 pb-8 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex flex-col items-center gap-4">
+      <p id="mainScannerStatus" class="text-white text-center text-xs sm:text-sm font-medium px-4 drop-shadow">Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)</p>
+      <div class="flex items-center justify-center gap-2.5 w-full max-w-sm">
+        <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold cursor-pointer active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>Foto</span>
+          <input type="file" accept="image/*" class="hidden" onchange="scanFromPhotoFile(event,'main')" />
+        </label>
+        <button type="button" id="mainFlashBtn" onclick="toggleCameraFlash('main')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span id="mainFlashLabel">Flash Off</span>
+        </button>
+        <button type="button" onclick="switchCameraFacing('main')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>Balik</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN SCANNER (UPDATE BARCODE) -->
+  <div id="bcScannerBox" class="hidden fixed inset-0 z-[75] bg-black overflow-hidden">
+    <video id="bcScannerVideo" class="absolute inset-0 w-full h-full object-cover" playsinline webkit-playsinline muted autoplay></video>
+    <div class="absolute top-0 inset-x-0 z-20 flex items-center justify-between p-4 pt-6 bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+      <div class="bg-black/45 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10">
+        <div class="text-white text-sm font-bold leading-tight">Scan Update Barcode</div>
+        <div class="text-white/75 text-[11px] leading-tight mt-0.5">Smart Scan • Otomatis & Cepat</div>
+      </div>
+      <button type="button" onclick="stopBarcodeScanner()" aria-label="Tutup Scanner" class="w-10 h-10 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none px-6">
+      <div class="relative w-full max-w-[300px] h-[180px] rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]">
+        <div class="absolute -top-0.5 -left-0.5 w-8 h-8 border-t-4 border-l-4 border-red-500 rounded-tl-xl"></div>
+        <div class="absolute -top-0.5 -right-0.5 w-8 h-8 border-t-4 border-r-4 border-red-500 rounded-tr-xl"></div>
+        <div class="absolute -bottom-0.5 -left-0.5 w-8 h-8 border-b-4 border-l-4 border-red-500 rounded-bl-xl"></div>
+        <div class="absolute -bottom-0.5 -right-0.5 w-8 h-8 border-b-4 border-r-4 border-red-500 rounded-br-xl"></div>
+        <div class="scan-laser-line"></div>
+      </div>
+    </div>
+    <div class="absolute bottom-0 inset-x-0 z-20 p-4 pb-8 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex flex-col items-center gap-4">
+      <p id="bcScannerStatus" class="text-white text-center text-xs sm:text-sm font-medium px-4 drop-shadow">Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)</p>
+      <div class="flex items-center justify-center gap-2.5 w-full max-w-sm">
+        <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold cursor-pointer active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>Foto</span>
+          <input type="file" accept="image/*" class="hidden" onchange="scanFromPhotoFile(event,'bc')" />
+        </label>
+        <button type="button" id="bcFlashBtn" onclick="toggleCameraFlash('bc')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span id="bcFlashLabel">Flash Off</span>
+        </button>
+        <button type="button" onclick="switchCameraFacing('bc')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>Balik</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DOWNLOAD DATA -->
+  <div id="downloadMenuModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <div><h3 class="text-sm font-extrabold">DOWNLOAD DATA</h3><p class="text-[11px] text-slate-300">PILIH DATA YANG INGIN DIDOWNLOAD</p></div>
+        <button type="button" onclick="closeDownloadMenuModal()" class="text-white font-bold">✕</button>
+      </div>
+      <div class="p-3 space-y-2 text-xs">
+        <button type="button" onclick="closeDownloadMenuModal(); exportAgingXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-amber-200 hover:bg-amber-50">
+          <div id="dlAgingIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-amber-900">DOWNLOAD AGING STOCK</div><div class="text-slate-500">EXPORT DATA AGING STOCK HARI INI (.XLS)</div></div>
+        </button>
+        <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('KELUAR');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-emerald-200 hover:bg-emerald-50">
+          <div id="dlKeluarIcon" class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-emerald-900">DOWNLOAD DOKUMEN KELUAR</div><div class="text-slate-500">EXPORT DOKUMEN KELUAR HARI INI (.TXT)</div></div>
+        </button>
+        <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('MASUK');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-blue-200 hover:bg-blue-50">
+          <div id="dlMasukIcon" class="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-blue-900">DOWNLOAD DOKUMEN MASUK</div><div class="text-slate-500">EXPORT DOKUMEN MASUK HARI INI (.TXT)</div></div>
+        </button>
+        <button type="button" id="btnDownloadHasilOpname" onclick="closeDownloadMenuModal(); exportHasilTxt();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-red-200 hover:bg-red-50">
+          <div id="dlHasilIcon" class="w-9 h-9 rounded-lg bg-red-100 text-red-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-red-900">DOWNLOAD HASIL OPNAME</div><div class="text-slate-500">EXPORT HASIL HITUNG FISIK OPNAME (.TXT)</div></div>
+        </button>
+        <button type="button" id="btnDownloadGabungan" onclick="closeDownloadMenuModal(); exportGabunganXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-slate-300 hover:bg-slate-50">
+          <div id="dlGabunganIcon" class="w-9 h-9 rounded-lg bg-slate-200 text-slate-900 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-slate-900">DOWNLOAD LSO</div><div class="text-slate-500">REKAP HARI INI: LSO + HASIL OPNAME + DOK. MASUK + DOK. KELUAR + AGING STOCK (.XLS)</div></div>
+        </button>
+        <button type="button" id="btnDownloadKksoPdf" onclick="closeDownloadMenuModal(); exportKksoPdf();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-rose-200 hover:bg-rose-50">
+          <div id="dlKksoIcon" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-rose-900">DOWNLOAD KKSO</div><div class="text-slate-500">KERTAS KERJA STOCK OPNAME BARANG (.PDF / PRINT)</div></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PILIH HISTORIS -->
+  <div id="historyPickerModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden">
+      <div class="bg-amber-700 text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold">PILIH HISTORIS</h3>
+          <p class="text-[11px] text-amber-100">KHUSUS OTORISASI: BOM, AOM, AOS, KEPALA GUDANG</p>
+        </div>
+        <button type="button" onclick="closeHistoryPickerModal()" class="text-white font-bold">✕</button>
+      </div>
+      <div class="p-3 space-y-2 text-xs">
+        <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('OPNAME');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-slate-50">
+          <div id="histOpnameIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold">HISTORIS OPNAME</div><div class="text-slate-500">RIWAYAT HASIL INPUT HITUNG FISIK (PILIH TANGGAL)</div></div>
+        </button>
+        <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('MASUK');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-blue-50">
+          <div id="histMasukIcon" class="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-blue-900">HISTORIS DOKUMEN MASUK</div><div class="text-slate-500">RIWAYAT DOKUMEN MASUK (WH01)</div></div>
+        </button>
+        <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('KELUAR');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-emerald-50">
+          <div id="histKeluarIcon" class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-emerald-900">HISTORIS DOKUMEN KELUAR</div><div class="text-slate-500">RIWAYAT DOKUMEN KELUAR (WH01)</div></div>
+        </button>
+        <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('AGING');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-amber-50">
+          <div id="histAgingIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-amber-900">HISTORIS AGING STOCK</div><div class="text-slate-500">RIWAYAT INPUT AGING STOCK &amp; EXPORT XLS</div></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DOKUMEN -->
+  <div id="docModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-2 sm:p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div id="docModalHeader" class="bg-blue-700 text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 id="docModalTitle" class="text-sm font-extrabold uppercase">INPUT DOKUMEN</h3>
+          <p id="docModalSubtitle" class="text-[11px] text-blue-100">WH01 • Hari Berjalan</p>
+        </div>
+        <button type="button" onclick="closeDocModal()" class="text-white font-bold">✕</button>
+      </div>
+      <div class="p-3 sm:p-4 overflow-y-auto space-y-3 flex-1 text-xs">
+        <form id="docForm" onsubmit="handleSaveDocForm(event)" class="bg-slate-50 rounded-lg border p-3 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="docTanggal" type="date" required class="px-2.5 py-2 rounded border bg-white" />
+            <input id="docNama" type="text" required placeholder="Nama Dokumen (SJ/BPB/DO)" class="px-2.5 py-2 rounded border bg-white" />
+            <input id="docNo" type="text" required placeholder="No. Dokumen" class="px-2.5 py-2 rounded border bg-white font-mono" />
+            <input id="docPcode" list="pcodeOptions" type="text" required oninput="onDocPcodeInput()" placeholder="PCODE" class="px-2.5 py-2 rounded border bg-white font-mono" />
+            <input id="docPcodename" type="text" required placeholder="Nama Barang" class="sm:col-span-2 px-2.5 py-2 rounded border bg-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="docKarton" type="number" step="any" min="0" value="0" placeholder="Karton" class="px-2.5 py-2 rounded border bg-white font-mono" />
+            <input id="docTengah" type="number" step="any" min="0" value="0" placeholder="Tengah" class="px-2.5 py-2 rounded border bg-white font-mono" />
+            <input id="docKecil" type="number" step="any" min="0" value="0" placeholder="PCS" class="px-2.5 py-2 rounded border bg-white font-mono" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="downloadDocTemplate()" class="px-2.5 py-1.5 rounded border bg-white font-bold">Template XLS</button>
+              <label class="px-2.5 py-1.5 rounded bg-slate-800 text-white font-bold cursor-pointer">Upload XLS/CSV<input type="file" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="handleDocXlsUpload(event)" /></label>
+              <button type="button" id="btnDocDownloadTxt" onclick="exportDocTxt(state.activeDocType)" class="px-2.5 py-1.5 rounded bg-[#12a150] text-white font-bold">Download TXT</button>
+            </div>
+            <button type="submit" id="btnSaveDoc" class="px-4 py-2 rounded bg-blue-700 text-white font-extrabold">Simpan Dokumen</button>
+          </div>
+        </form>
+        <div class="flex items-center justify-between">
+          <span id="docTableCount" class="font-bold text-slate-700">0 dokumen hari ini</span>
+          <button type="button" onclick="deleteAllDocs()" class="px-2.5 py-1 rounded bg-red-50 border border-red-200 text-red-700 font-bold">Delete All</button>
+        </div>
+        <div class="overflow-x-auto border rounded-lg">
+          <table class="w-full text-left tabular-nums">
+            <thead class="bg-slate-100 border-b"><tr><th class="px-2 py-1.5">TGL</th><th class="px-2 py-1.5">DOK</th><th class="px-2 py-1.5">NO</th><th class="px-2 py-1.5">PCODE</th><th class="px-2 py-1.5">NAMA</th><th class="px-2 py-1.5 text-right">KRT</th><th class="px-2 py-1.5 text-right">TGH</th><th class="px-2 py-1.5 text-right">PCS</th><th class="px-2 py-1.5 text-center">AKSI</th></tr></thead>
+            <tbody id="docTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL REKAP AGING -->
+  <div id="agingSummaryModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="bg-amber-600 text-white px-4 py-3 flex items-center justify-between"><h3 class="text-sm font-extrabold">Aging Stock Hari Ini (WH01)</h3><button type="button" onclick="closeAgingSummaryModal()">✕</button></div>
+      <div class="p-3 border-b flex items-center justify-between text-xs"><span id="agingSummaryCount" class="font-semibold">0 baris</span><button type="button" id="btnExportAgingXls" onclick="exportAgingXls()" class="px-3 py-1.5 rounded bg-[#12a150] text-white font-bold">Export XLS</button></div>
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-left text-xs tabular-nums">
+          <thead class="bg-slate-50 border-b sticky top-0"><tr><th class="px-3 py-2">PCODE</th><th class="px-3 py-2">PERIODE</th><th class="px-3 py-2">TAHUN</th><th class="px-3 py-2">QTY</th><th class="px-3 py-2">Aksi</th></tr></thead>
+          <tbody id="agingSummaryBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HISTORIS (WITH DATE PICKER & AUTHORIZATION) -->
+  <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-2 sm:p-3">
+    <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div id="historyModalHeader" class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="historyModalTitle" class="text-sm font-extrabold truncate">HISTORIS</h3>
+          <p id="historyModalSubtitle" class="text-[11px] text-white/85 truncate">Acuan tanggal input</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="refreshHistoryModal()" title="Refresh" class="p-1.5 rounded hover:bg-white/15">
+            <svg id="historyRefreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          </button>
+          <button type="button" onclick="closeHistoryModal()" class="p-1.5 rounded hover:bg-white/15 font-bold leading-none">✕</button>
+        </div>
+      </div>
+
+      <div class="p-3.5 space-y-2.5 bg-white border-b border-slate-200 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <!-- Input Pilih Tanggal Kalender -->
+          <div class="relative border border-slate-300 rounded-lg px-3 pt-1.5 pb-1.5 bg-white">
+            <label for="historyDatePicker" class="block text-[10px] font-semibold text-slate-500 -mt-3 mb-0.5 bg-white px-1 w-fit">Pilih Tanggal</label>
+            <div class="flex items-center gap-1">
+              <input id="historyDatePicker" type="date" onchange="onHistoryDatePickerChange()" class="w-full bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none" />
+              <button type="button" onclick="clearHistoryDateFilter()" title="Semua Tanggal" class="text-[10px] font-bold text-slate-500 hover:text-[#e52b27] px-1">Reset</button>
+            </div>
+          </div>
+
+          <!-- Dropdown Tanggal Tersedia -->
+          <div class="relative border border-slate-300 rounded-lg px-3 pt-1.5 pb-1.5 bg-white">
+            <label for="historyDateSelect" class="block text-[10px] font-semibold text-slate-500 -mt-3 mb-0.5 bg-white px-1 w-fit">Daftar Tanggal Input</label>
+            <select id="historyDateSelect" onchange="onHistoryDateSelectChange()" class="w-full bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none">
+              <option value="">Semua Tanggal Input</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative flex items-center border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          <svg class="w-4 h-4 text-slate-400 mr-2.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+          <input id="historySearchInput" type="text" oninput="renderHistoryView()" placeholder="Cari PCODE, nama, no. dok, user..." class="w-full bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <span id="historySummary" class="text-xs text-slate-600 font-semibold">0 baris</span>
+          <div id="historyExportActions" class="flex items-center gap-2">
+            <button type="button" id="btnExportHistoryTxt" onclick="exportHistoryTxt()" class="hidden px-4 py-2 rounded-full bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm">Export TXT</button>
+            <button type="button" id="btnExportHistory" onclick="exportHistoryXls()" class="hidden px-4 py-2 rounded-full bg-[#12a150] hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Export CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="historyCardList" class="overflow-y-auto flex-1 p-3 space-y-2.5 bg-slate-50/70"></div>
+    </div>
+  </div>
+
+  <!-- MODAL UPDATE BARCODE -->
+  <div id="barcodeModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2.5 sm:p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b pb-2 shrink-0">
+        <h3 class="font-extrabold text-sm">UPDATE BARCODE</h3>
+        <button type="button" onclick="closeBarcodeModal()" class="font-bold">✕</button>
+      </div>
+      <div class="space-y-2 shrink-0">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="bcPcode" list="pcodeOptions" type="text" required oninput="onBcPcodeInput()" placeholder="PCODE" class="px-2.5 py-2 border rounded bg-white font-mono" />
+          <input id="bcPcodename" type="text" readonly placeholder="Nama Barang" class="sm:col-span-2 px-2.5 py-2 border rounded bg-slate-50 text-slate-700" />
+        </div>
+        <datalist id="pcodeOptions"></datalist>
+        <select id="bcUnitType" class="w-full px-2.5 py-2 border rounded bg-slate-50 font-semibold">
+          <option value="karton">BARCODE KARTON</option>
+          <option value="tengah">BARCODE TENGAH</option>
+          <option value="pcs">BARCODE KECIL</option>
+        </select>
+        <div class="flex gap-2">
+          <input id="bcCode" type="text" placeholder="Scan atau ketik Kode Barcode" class="flex-1 px-2.5 py-2 border rounded font-mono" />
+          <button type="button" id="btnBcScan" onclick="toggleBarcodeScanner()" class="px-3 py-2 rounded bg-[#e52b27] text-white font-bold">Scan</button>
+          <label class="px-3 py-2 rounded bg-slate-800 text-white font-bold cursor-pointer">File<input type="file" accept="image/*" class="hidden" onchange="scanFromPhotoFile(event,'bc')" /></label>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="resetBarcodeForm()" class="px-3 py-2 rounded border font-bold text-slate-600">Reset</button>
+          <button type="button" onclick="saveBarcodeMaster()" class="px-4 py-2 rounded bg-slate-900 text-white font-bold">Simpan</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-2 border-t shrink-0">
+        <div class="relative flex-1">
+          <input id="bcSearchInput" type="text" placeholder="Cari PCODE, nama barang, atau kode barcode..." oninput="renderBarcodeModalList()" class="w-full pl-8 pr-3 py-1.5 border rounded bg-slate-50 focus:bg-white focus:outline-none focus:border-[#e52b27] text-xs" />
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+        </div>
+        <button type="button" onclick="renderBarcodeModalList()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold shrink-0">Cari</button>
+      </div>
+
+      <div class="flex-1 min-h-[160px] max-h-64 overflow-auto border rounded-lg">
+        <table class="w-full text-left text-[11px] tabular-nums">
+          <thead class="bg-slate-100 border-b sticky top-0 text-slate-700">
+            <tr>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">PCODE</th>
+              <th class="px-2.5 py-2 font-extrabold min-w-[140px]">PCODENAME</th>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">KARTON</th>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">TENGAH</th>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">KECIL</th>
+              <th class="px-2.5 py-2 font-extrabold text-center whitespace-nowrap">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="barcodeList" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SERVER -->
+  <div id="serverModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between"><h3 class="text-sm font-extrabold">Pengaturan Server</h3><button type="button" onclick="closeServerModal()">✕</button></div>
+      <div class="p-4 space-y-3 text-xs">
+        <label class="block font-bold text-slate-700">URL Google Apps Script Web App</label>
+        <input id="serverUrlInput" type="url" class="w-full px-3 py-2 rounded border font-mono" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeServerModal()" class="px-3 py-2 rounded border font-bold">Batal</button>
+          <button type="button" onclick="saveServerUrl()" class="px-4 py-2 rounded bg-[#e52b27] text-white font-extrabold">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-20 right-4 z-50 px-4 py-2 rounded bg-slate-900 text-white text-xs font-bold shadow"></div>
+
+  <script>
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyuXgTCGmMMXxkwCDcHrHtY_A6zyiHO6Jgr3A9zbQ6fBAGu98_2vERtfRqDsuNquthc/exec";
+    const CUSTOM_LOGO_URL = "https://drive.google.com/thumbnail?id=1B_uekHtcGeO8JsXDqpzk7fu8MsplHt55&sz=w400";
+    const SERVER_STORAGE_KEY = "TOOLS_OPNAME_API_URL_V1";
+    const PRIVILEGED_ROLES = new Set(["BOM", "AOM", "AOS", "KEPALA GUDANG"]);
+    const RESTRICTED_OPERATOR_ROLES = new Set(["HELPER GUDANG", "CHECKER GUDANG"]);
+    const SESSION_STORAGE_KEY = "TOOLS_OPNAME_SESSION_V2";
+    const DOC_STORAGE_PREFIX = "TOOLS_OPNAME_DOCS_V1_";
+    const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
+    function getApiUrl() {
+      try { return (localStorage.getItem(SERVER_STORAGE_KEY) || DEFAULT_API_URL).trim(); } catch (_) { return DEFAULT_API_URL; }
+    }
+
+    function renderFallbackLogoSvg(containerId) {
+      return `<svg viewBox="0 0 200 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <path id="eliteArc-${containerId}" d="M 32,102 A 68,68 0 0,0 168,102" fill="none" />
+          <polygon id="starShape-${containerId}" points="0,-7.5 2.2,-2.3 7.8,-2.3 3.3,1.1 5,6.4 0,3.2 -5,6.4 -3.3,1.1 -7.8,-2.3 -2.2,-2.3" />
+        </defs>
+        <circle cx="100" cy="100" r="95" fill="#ffffff" stroke="#e52b27" stroke-width="3.5" />
+        <circle cx="100" cy="100" r="61" fill="#ffffff" stroke="#e52b27" stroke-width="3" />
+        <g fill="#e52b27">
+          <use href="#starShape-${containerId}" transform="translate(52, 48) rotate(-32) scale(1.15)" />
+          <use href="#starShape-${containerId}" transform="translate(74, 34) rotate(-16) scale(1.15)" />
+          <use href="#starShape-${containerId}" transform="translate(100, 29) scale(1.15)" />
+          <use href="#starShape-${containerId}" transform="translate(126, 34) rotate(16) scale(1.15)" />
+          <use href="#starShape-${containerId}" transform="translate(148, 48) rotate(32) scale(1.15)" />
+        </g>
+        <path d="M 48,88 C 46,66 78,43 114,44 C 138,45 149,59 144,77 C 142,84 137,88 132,91 L 132,96 C 110,94 84,94 64,96 L 64,90 C 56,93 49,92 48,88 Z" fill="#e52b27" />
+        <path d="M 65,91 Q 98,87 131,91" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" />
+        <g fill="#ffffff">
+          <use href="#starShape-${containerId}" transform="translate(65, 76) scale(1.05)" />
+          <use href="#starShape-${containerId}" transform="translate(82.5, 76) scale(1.05)" />
+          <use href="#starShape-${containerId}" transform="translate(100, 76) scale(1.05)" />
+          <use href="#starShape-${containerId}" transform="translate(117.5, 76) scale(1.05)" />
+          <use href="#starShape-${containerId}" transform="translate(135, 76) scale(1.05)" />
+        </g>
+        <rect x="40" y="102" width="120" height="29" fill="#e52b27" />
+        <text x="100" y="125" text-anchor="middle" fill="#ffffff" font-size="25" font-weight="900" font-family="Arial, sans-serif" letter-spacing="1.5">ELITE</text>
+        <text x="100" y="150" text-anchor="middle" fill="#e52b27" font-size="16" font-weight="900" font-family="Arial, sans-serif" letter-spacing="0.8">TEAM</text>
+        <text fill="#e52b27" font-size="9.2" font-weight="800" font-family="Arial, sans-serif" letter-spacing="0.2">
+          <textPath href="#eliteArc-${containerId}" startOffset="50%" text-anchor="middle">Excellent, Leadership, Integrity, Teamwork, Entrepreneurship</textPath>
+        </text>
+      </svg>`;
+    }
+
+    function renderEliteLogoSvg(containerId) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+
+      if (CUSTOM_LOGO_URL) {
+        const img = document.createElement("img");
+        img.src = CUSTOM_LOGO_URL;
+        img.alt = "LOGO ELITE TEAM";
+        img.referrerPolicy = "no-referrer";
+        img.className = "w-full h-full object-contain rounded-full";
+        img.onerror = () => { el.innerHTML = renderFallbackLogoSvg(containerId); };
+        el.innerHTML = "";
+        el.appendChild(img);
+        return;
+      }
+
+      el.innerHTML = renderFallbackLogoSvg(containerId);
+    }
+
+    function iconSvg(name, cls = "w-4 h-4 shrink-0") {
+      const icons = {
+        clipboard: `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7l2 2 4-4"/></svg>`,
+        building:  `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1M9 14h1m4 0h1"/></svg>`,
+        docIn:     `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>`,
+        docOut:    `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>`,
+        clock:     `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>`,
+        barcode:   `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M8 6v12M11 6v12M15 6v12M19 6v12"/></svg>`,
+        upload:    `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 16V4m0 0l-4 4m4-4l4 4"/></svg>`,
+        download:  `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>`,
+        history:   `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5M12 7v5l3 2"/></svg>`,
+        pdf:       `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm7 0v5h5M9 14h6M9 18h4"/></svg>`
+      };
+      return icons[name] || "";
+    }
+
+    function applyButtonIcons() {
+      const map = [
+        ["menuHitungsSvg", "clipboard"], ["menuGdSvg", "building"], ["menuDocMasukSvg", "docIn"],
+        ["menuDocKeluarSvg", "docOut"], ["menuAgingSvg", "clock"], ["menuBarcodeSvg", "barcode"],
+        ["menuUploadSvg", "upload"], ["menuDownloadSvg", "download"], ["menuHistorisSvg", "history"],
+        ["dlAgingIcon", "clock"], ["dlKeluarIcon", "docOut"], ["dlMasukIcon", "docIn"],
+        ["dlHasilIcon", "clipboard"], ["dlGabunganIcon", "download"], ["dlKksoIcon", "pdf"],
+        ["histOpnameIcon", "history"], ["histMasukIcon", "docIn"], ["histKeluarIcon", "docOut"], ["histAgingIcon", "clock"]
+      ];
+      map.forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.innerHTML = iconSvg(key, "w-4 h-4"); });
+    }
+
+    const state = {
+      user: { nik: "", nama: "", jabatan: "", cabang: "" },
+      activeDate: "", historyDates: [], historyRows: [], historyType: "OPNAME", historySelectedDate: "",
+      branches: [], warehouses: [], branchName: "", gd: "", hasilFileName: "",
+      items: [], filteredItems: [], agingRows: [], agingHistoryRows: [],
+      docMasukRows: [], docKeluarRows: [], docHistoryMasukRows: [], docHistoryKeluarRows: [],
+      activeDocType: "MASUK", barcodeMap: {}, barcodeRows: [],
+      reviewPcode: "", editingPcode: "", pendingGd: "", isBusy: false
+    };
+
+    const camSession = {
+      main: { active: false, stream: null, timerId: null, zxingControls: null, facingMode: "environment", flashOn: false, track: null, busy: false },
+      bc:   { active: false, stream: null, timerId: null, zxingControls: null, facingMode: "environment", flashOn: false, track: null, busy: false }
+    };
+    let zxingReader = null;
+    function getZxingReader() {
+      if (!zxingReader && window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) {
+        zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
+      }
+      return zxingReader;
+    }
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function normalizeDateOnly(val) {
+      const s = String(val || "").trim();
+      if (!s) return "";
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+      const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+      return s.slice(0, 10);
+    }
+    function isToday(val) {
+      const ref = normalizeDateOnly(state.activeDate) || todayStr();
+      const s = normalizeDateOnly(val);
+      return !s || s === ref || s === todayStr();
+    }
+    function isWh01Active() { return String(state.gd || "").trim().toUpperCase().replace(/[\s_-]+/g, "") === "WH01"; }
+    function normalizeRole(role) { return String(role || "").trim().toUpperCase(); }
+    function hasPrivilegedAccess() { return PRIVILEGED_ROLES.has(normalizeRole(state.user?.jabatan)); }
+    function isRestrictedOperatorRole() { return RESTRICTED_OPERATOR_ROLES.has(normalizeRole(state.user?.jabatan)); }
+    function canViewHistory() { return hasPrivilegedAccess() && !isRestrictedOperatorRole(); }
+    function canUploadEdi() { return hasPrivilegedAccess() && !isRestrictedOperatorRole(); }
+    function canDownloadData() { return hasPrivilegedAccess() && !isRestrictedOperatorRole(); }
+    function canDownloadHasilOpname() { return canDownloadData(); }
+    function canManageDocs() { return isWh01Active() && hasPrivilegedAccess(); }
+
+    function toggleMoreMenu() { document.getElementById("moreMenuDropdown")?.classList.toggle("hidden"); }
+    function openServerModal() { document.getElementById("serverUrlInput").value = getApiUrl(); document.getElementById("serverModal").classList.remove("hidden"); }
+    function closeServerModal() { document.getElementById("serverModal").classList.add("hidden"); }
+    function saveServerUrl() {
+      const u = (document.getElementById("serverUrlInput").value || "").trim();
+      if (!u) return showToast("URL tidak boleh kosong", true);
+      localStorage.setItem(SERVER_STORAGE_KEY, u);
+      closeServerModal();
+      showToast("URL server tersimpan");
+      syncFromServer(true);
+    }
+
+    function applyRoleAndWhVisibility() {
+      const allowAging = isWh01Active(), allowDocs = canManageDocs(), allowPriv = hasPrivilegedAccess();
+      const allowHistory = canViewHistory();
+      const allowUpload = canUploadEdi(), allowDownload = canDownloadData();
+
+      document.getElementById("btnToggleEditAging")?.classList.toggle("hidden", !allowAging);
+      document.getElementById("menuAgingStock")?.classList.toggle("hidden", !allowAging);
+      document.getElementById("menuDocMasuk")?.classList.toggle("hidden", !allowDocs);
+      document.getElementById("menuDocKeluar")?.classList.toggle("hidden", !allowDocs);
+      document.getElementById("btnRevAddDocMasuk")?.classList.toggle("hidden", !allowDocs);
+      document.getElementById("btnRevAddDocKeluar")?.classList.toggle("hidden", !allowDocs);
+      document.getElementById("menuHistoris")?.classList.toggle("hidden", !allowHistory);
+
+      document.getElementById("headerUploadEdiLabel")?.classList.toggle("hidden", !allowUpload);
+      document.getElementById("drawerUploadEdiLabel")?.classList.toggle("hidden", !allowUpload);
+      document.getElementById("gdModalUploadLabel")?.classList.toggle("hidden", !allowUpload);
+
+      document.getElementById("menuDownloadData")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("btnDownloadHasilOpname")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("btnDownloadGabungan")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("btnDownloadKksoPdf")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("btnDocDownloadTxt")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("btnExportAgingXls")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("btnExportHistory")?.classList.toggle("hidden", !allowDownload);
+      if (!allowDownload) closeDownloadMenuModal();
+      if (!allowHistory) {
+        closeHistoryPickerModal();
+        closeHistoryModal();
+      }
+
+      const fs = document.getElementById("filterStatusSelect");
+      if (fs) {
+        const opt = Array.from(fs.options).find(o => o.value === "DIFF");
+        if (opt) { opt.hidden = !allowPriv; opt.disabled = !allowPriv; }
+        if (!allowPriv && fs.value === "DIFF") fs.value = "ALL";
+      }
+    }
+
+    function getDocStorageKey(type) {
+      const b = String(state.branchName || "CABANG").trim().toUpperCase().replace(/[^A-Z0-9_-]+/g, "_");
+      return `${DOC_STORAGE_PREFIX}${b}_${type}`;
+    }
+    function loadLocalDocs() {
+      try {
+        state.docMasukRows = JSON.parse(localStorage.getItem(getDocStorageKey("MASUK")) || "[]") || [];
+        state.docKeluarRows = JSON.parse(localStorage.getItem(getDocStorageKey("KELUAR")) || "[]") || [];
+      } catch (_) {}
+    }
+    function saveLocalDocs() {
+      try {
+        localStorage.setItem(getDocStorageKey("MASUK"), JSON.stringify(state.docMasukRows || []));
+        localStorage.setItem(getDocStorageKey("KELUAR"), JSON.stringify(state.docKeluarRows || []));
+      } catch (_) {}
+    }
+    function getTodayDocs(type) {
+      const arr = type === "KELUAR" ? state.docKeluarRows : state.docMasukRows;
+      return (arr || []).filter(r => isToday(r.tanggal || r.tglInput || r.tglDokumen));
+    }
+    function getDocTotalsForPcode(pcode) {
+      const up = String(pcode || "").trim().toUpperCase();
+      const sum = (arr) => arr.filter(r => String(r.pcode || "").trim().toUpperCase() === up).reduce((a, r) => {
+        a.karton += parseStockNumber(r.karton); a.tengah += parseStockNumber(r.tengah); a.kecil += parseStockNumber(r.kecil); return a;
+      }, { karton: 0, tengah: 0, kecil: 0 });
+      return { masuk: sum(getTodayDocs("MASUK")), keluar: sum(getTodayDocs("KELUAR")) };
+    }
+
+    function parseStockNumber(val) {
+      let s = String(val ?? "").replace(/^["']|["']$/g, "").trim();
+      if (!s) return 0;
+      if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+      else if (s.includes(".")) { const p = s.split("."); s = (p.length > 2 || p[p.length - 1].length === 3) ? s.replace(/\./g, "") : s; }
+      else if (s.includes(",")) { const p = s.split(","); s = p[p.length - 1].length === 3 ? s.replace(/,/g, "") : s.replace(",", "."); }
+      const n = Number(s.replace(/[^0-9.-]/g, ""));
+      return isFinite(n) ? n : 0;
+    }
+    function evalSafeExpr(rawVal) {
+      const s = String(rawVal ?? "").trim(); if (!s) return 0;
+      const norm = s.replace(/,/g, ".").replace(/[xX]/g, "*");
+      if (!/^[0-9+\-*/().\s]+$/.test(norm)) return 0;
+      try { const v = Function(`"use strict";return(${norm});`)(); return isFinite(v) ? v : 0; } catch (_) { return 0; }
+    }
+    function formatDotNumber(num) {
+      if (!isFinite(num)) return "0";
+      const sign = num < 0 ? "-" : "", abs = Math.abs(num);
+      const fixed = Math.abs(abs - Math.round(abs)) < 1e-9 ? String(Math.round(abs)) : String(Number(abs.toFixed(2)));
+      const p = fixed.split("."); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      const out = p.length > 1 ? `${p[0]},${p[1]}` : p[0];
+      return out === "0" ? "0" : `${sign}${out}`;
+    }
+    function convertPcsToKtp(totalPcs, c3, c2) {
+      const u3 = Math.max(1, parseStockNumber(c3) || 1), u2 = Math.max(1, parseStockNumber(c2) || 1);
+      const sign = totalPcs < 0 ? -1 : 1; let rem = Math.abs(totalPcs);
+      const karton = Math.floor(rem / u3); rem -= karton * u3;
+      const tengah = Math.floor(rem / u2); rem -= tengah * u2;
+      return { karton: sign * karton, tengah: sign * tengah, kecil: sign * Number(rem.toFixed(2)) };
+    }
+    function computeSelisihInfo(item) {
+      const k = evalSafeExpr(item.kartonFisik), t = evalSafeExpr(item.tengahFisik), p = evalSafeExpr(item.kecilFisik);
+      const c3 = Math.max(1, parseStockNumber(item.convUnit3) || 1), c2 = Math.max(1, parseStockNumber(item.convUnit2) || 1);
+      let fisikPcs = k * c3 + t * c2 + p;
+      if (isWh01Active()) {
+        const docs = getDocTotalsForPcode(item.pcode);
+        fisikPcs = fisikPcs - (docs.masuk.karton * c3 + docs.masuk.tengah * c2 + docs.masuk.kecil) + (docs.keluar.karton * c3 + docs.keluar.tengah * c2 + docs.keluar.kecil);
+      }
+      const stockPcs = parseStockNumber(item.stock);
+      let diffPcs = fisikPcs - stockPcs;
+      if (Math.abs(diffPcs) < 0.0001) diffPcs = 0;
+      if (diffPcs === 0) return { label: "0 / 0 / 0", raw: "0 / 0 / 0", kind: "zero", fisikPcs, stockPcs };
+      const ktp = convertPcsToKtp(diffPcs, c3, c2);
+      const signPrefix = diffPcs > 0 ? "+" : "";
+      const txt = `${signPrefix}${formatDotNumber(ktp.karton)} / ${formatDotNumber(Math.abs(ktp.tengah))} / ${formatDotNumber(Math.abs(ktp.kecil))}`;
+      return { label: txt, raw: txt, kind: diffPcs < 0 ? "minus" : "plus", fisikPcs, stockPcs };
+    }
+    function hasAnyFisikInput(item) { return [item.kartonFisik, item.tengahFisik, item.kecilFisik].some(v => String(v ?? "").trim() !== ""); }
+    function normalizeDivLabel(raw) { const s = String(raw || "").trim().toUpperCase().replace(/^TIM\s+/i, "").trim(); return s || "TIDAK ADA DIVISI"; }
+    function escapeHtml(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+    function escapeAttr(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-20 right-4 z-[80] max-w-[90vw] px-4 py-2 rounded text-white text-xs font-bold shadow ${isErr ? "bg-red-700" : "bg-slate-900"}`;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function saveSession(user, branchName, gd) { try { localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ user, branchName: branchName || user?.cabang || "", gd: gd || "", expiresAt: Date.now() + SESSION_TTL_MS })); } catch (_) {} }
+    function clearSession() { try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {} }
+    function loadValidSession() { try { const p = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || "null"); if (!p?.user?.nik || Date.now() > Number(p.expiresAt || 0)) { clearSession(); return null; } return p; } catch (_) { return null; } }
+
+    function togglePasswordVisibility(id, btn) { const el = document.getElementById(id); if (!el) return; el.type = el.type === "password" ? "text" : "password"; btn.textContent = el.type === "password" ? "Lihat" : "Tutup"; }
+    function setAuthFeedback(msg, isErr) {
+      const el = document.getElementById("authFeedback");
+      if (!msg) return el.classList.add("hidden");
+      el.textContent = msg;
+      el.className = `mx-4 sm:mx-5 mb-4 px-3 py-2 rounded text-xs font-semibold ${isErr ? "bg-red-50 text-red-700 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`;
+      el.classList.remove("hidden");
+    }
+    function switchAuthTab(mode) {
+      const isReg = mode === "register";
+      document.getElementById("tabLogin").className = isReg ? "py-1.5 rounded text-slate-600" : "py-1.5 rounded bg-white text-[#e52b27] shadow-sm";
+      document.getElementById("tabRegister").className = isReg ? "py-1.5 rounded bg-white text-[#e52b27] shadow-sm" : "py-1.5 rounded text-slate-600";
+      document.getElementById("loginForm").classList.toggle("hidden", isReg);
+      document.getElementById("registerForm").classList.toggle("hidden", !isReg);
+      setAuthFeedback("", false);
+    }
+
+    function setBranchList(b) { state.branches = Array.isArray(b) ? b : []; document.getElementById("branchListCount").textContent = `${state.branches.length} cabang`; renderBranchDropdown(document.getElementById("branchSearchInput")?.value || ""); }
+    function openBranchDropdown() { renderBranchDropdown(document.getElementById("branchSearchInput")?.value || ""); document.getElementById("branchDropdown")?.classList.remove("hidden"); }
+    function filterBranchOptions() { const q = (document.getElementById("branchSearchInput").value || "").trim().toUpperCase(); document.getElementById("loginBranch").value = q; openBranchDropdown(); }
+    function renderBranchDropdown(q) {
+      const dd = document.getElementById("branchDropdown");
+      const list = q ? state.branches.filter(b => b.toLowerCase().includes(q.toLowerCase())) : state.branches;
+      dd.innerHTML = list.length ? list.slice(0, 60).map(b => `<button type="button" onclick="selectLoginBranch('${escapeAttr(b)}')" class="w-full text-left px-3 py-2 hover:bg-red-50 font-semibold">${escapeHtml(b)}</button>`).join("") : `<div class="px-3 py-2 text-slate-400">Cabang tidak ditemukan.</div>`;
+    }
+    function selectLoginBranch(b) { document.getElementById("branchSearchInput").value = b; document.getElementById("loginBranch").value = b; document.getElementById("branchDropdown").classList.add("hidden"); }
+
+    async function callApi(action, payload = {}) {
+      const target = getApiUrl();
+      if (["read", "read_history", "auth_bootstrap", "warehouses"].includes(action)) {
+        const u = new URL(target);
+        u.searchParams.set("action", action);
+        if (payload.subdistNm) u.searchParams.set("subdistNm", payload.subdistNm);
+        if (payload.tanggal) u.searchParams.set("tanggal", payload.tanggal);
+        if (payload.type) u.searchParams.set("type", payload.type);
+        if (payload.gd || state.gd) u.searchParams.set("gd", payload.gd || state.gd);
+        if (state.user.jabatan) u.searchParams.set("jabatan", state.user.jabatan);
+        const resp = await fetch(u.toString(), { cache: "no-store" });
+        const text = await resp.text();
+        try {
+          return JSON.parse(text);
+        } catch (_) {
+          throw new Error("Respons server bukan JSON valid (kemungkinan HTML/error halaman).");
+        }
+      }
+      const res = await fetch(target, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, jabatan: state.user.jabatan || "", gd: state.gd || "", ...payload }) });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw new Error("Respons server bukan JSON valid (kemungkinan HTML/error halaman).");
+      }
+    }
+
+    async function handleLogin(ev) {
+      ev.preventDefault(); if (state.isBusy) return;
+      const nik = document.getElementById("loginNik").value.trim(), password = document.getElementById("loginPassword").value;
+      state.isBusy = true; document.getElementById("btnLogin").disabled = true; setAuthFeedback("", false);
+      try {
+        const res = await callApi("login", { nik, password });
+        if (!res || res.status === "error") return setAuthFeedback(res?.message || "NIK atau Password salah.", true);
+        const u = res.user || {};
+        state.user = { nik: u.nik || nik, nama: u.nama || nik, jabatan: normalizeRole(u.jabatan), cabang: String(u.cabang || "").toUpperCase() };
+        state.branchName = state.user.cabang; state.gd = ""; state.pendingGd = "";
+        saveSession(state.user, state.branchName, "");
+        if (Array.isArray(res.branches)) setBranchList(res.branches);
+        state.warehouses = Array.isArray(res.warehouses) ? res.warehouses : [];
+        if (state.warehouses.length === 1) { state.gd = state.warehouses[0].gd; saveSession(state.user, state.branchName, state.gd); enterApp(); }
+        else openGdSelectModal();
+      } catch (e) { setAuthFeedback("Error login: " + (e.message || e), true); }
+      finally { state.isBusy = false; document.getElementById("btnLogin").disabled = false; }
+    }
+
+    async function handleRegister(ev) {
+      ev.preventDefault(); if (state.isBusy) return;
+      const nik = document.getElementById("regNik").value.trim(), nama = document.getElementById("regNama").value.trim();
+      const jabatan = normalizeRole(document.getElementById("regJabatan").value);
+      const cabang = (document.getElementById("loginBranch").value || document.getElementById("branchSearchInput").value).trim().toUpperCase();
+      const password = document.getElementById("regPassword").value, confirm = document.getElementById("regPasswordConfirm").value;
+      if (password.length < 4) return setAuthFeedback("Password minimal 4 karakter.", true);
+      if (password !== confirm) return setAuthFeedback("Konfirmasi password tidak sama.", true);
+      state.isBusy = true; document.getElementById("btnRegister").disabled = true;
+      try {
+        const res = await callApi("register", { nik, nama, jabatan, cabang, password });
+        if (!res || res.status === "error") return setAuthFeedback(res?.message || "Gagal daftar.", true);
+        switchAuthTab("login"); document.getElementById("loginNik").value = nik;
+        setAuthFeedback("Akun baru tersimpan. Silakan login.", false);
+      } catch (e) { setAuthFeedback("Error: " + (e.message || e), true); }
+      finally { state.isBusy = false; document.getElementById("btnRegister").disabled = false; }
+    }
+
+    async function handleRegisterEdiUpload(ev) {
+      const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      const res = await callApi("upload_edi", { csvContent: await f.text(), subdistNm: document.getElementById("branchSearchInput").value.trim().toUpperCase(), jabatan: normalizeRole(document.getElementById("regJabatan").value) });
+      if (res?.status === "error") return setAuthFeedback(res.message, true);
+      if (Array.isArray(res.branches)) setBranchList(res.branches);
+      if (res.branchName) selectLoginBranch(res.branchName.toUpperCase());
+      setAuthFeedback(`EDI terupload (${res.branchName || ""}).`, false);
+    }
+
+    function logoutUser() { clearSession(); state.user = { nik: "", nama: "", jabatan: "", cabang: "" }; document.getElementById("gdSelectModal").classList.add("hidden"); document.getElementById("appShell").classList.add("hidden"); document.getElementById("loginScreen").classList.remove("hidden"); }
+    function enterApp() { loadLocalDocs(); applyRoleAndWhVisibility(); document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appShell").classList.remove("hidden"); syncFromServer(false); }
+
+    async function openGdSelectModal() {
+      applyRoleAndWhVisibility();
+      document.getElementById("gdSelectModal").classList.remove("hidden");
+      state.pendingGd = state.gd || "";
+      renderGdModalOptions(state.warehouses);
+      try { const r = await callApi("warehouses", { subdistNm: state.branchName }); if (Array.isArray(r?.warehouses)) renderGdModalOptions(r.warehouses); } catch (_) {}
+    }
+    function renderGdModalOptions(list) {
+      state.warehouses = list || [];
+      document.getElementById("gdModalBranchLabel").textContent = `CABANG: ${state.branchName || "-"}`;
+      const wrap = document.getElementById("gdOptionList");
+      if (!state.warehouses.length) { wrap.innerHTML = ""; document.getElementById("gdEmptyNotice").classList.remove("hidden"); return; }
+      document.getElementById("gdEmptyNotice").classList.add("hidden");
+      if (!state.pendingGd) state.pendingGd = state.warehouses[0].gd;
+      wrap.innerHTML = state.warehouses.map(w => `<button type="button" onclick="state.pendingGd='${escapeAttr(w.gd)}';renderGdModalOptions(state.warehouses)" class="w-full px-3.5 py-2.5 rounded-md border text-left flex justify-between ${w.gd === state.pendingGd ? "border-[#e52b27] bg-red-50 text-[#b91c1c]" : "border-slate-200"}"><div><div class="text-sm font-extrabold">${escapeHtml(w.gd)}</div><div class="text-[11px] text-slate-500">HASIL OPNAME - ${escapeHtml(w.gd)}.txt</div></div><div class="text-xs font-bold">${w.itemCount || 0} SKU</div></button>`).join("");
+    }
+    function confirmGdSelection() { state.gd = state.pendingGd || state.warehouses[0]?.gd || ""; saveSession(state.user, state.branchName, state.gd); document.getElementById("gdSelectModal").classList.add("hidden"); enterApp(); }
+    async function handleGdModalEdiUpload(ev) {
+      const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      if (!canUploadEdi()) return showToast("Akses ditolak: Helper & Checker Gudang tidak dapat upload EDI.", true);
+      const r = await callApi("upload_edi", { csvContent: await f.text(), subdistNm: state.branchName, gd: state.pendingGd });
+      if (r?.status === "error") return showToast(r.message, true);
+      if (Array.isArray(r?.warehouses)) renderGdModalOptions(r.warehouses);
+    }
+
+    function openDrawer() { applyRoleAndWhVisibility(); document.getElementById("drawerUserInfo").textContent = `${state.user.nama} • ${state.user.jabatan} • ${state.branchName}`; document.getElementById("drawerBackdrop").classList.remove("hidden"); document.getElementById("drawerPanel").classList.remove("hidden"); }
+    function closeDrawer() { document.getElementById("drawerBackdrop").classList.add("hidden"); document.getElementById("drawerPanel").classList.add("hidden"); }
+    function toggleSearchBar() { const b = document.getElementById("searchBar"); b.classList.toggle("hidden"); if (!b.classList.contains("hidden")) document.getElementById("searchInput").focus(); }
+
+    function openDownloadMenuModal() {
+      applyRoleAndWhVisibility();
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      document.getElementById("downloadMenuModal").classList.remove("hidden");
+    }
+    function closeDownloadMenuModal() { document.getElementById("downloadMenuModal").classList.add("hidden"); }
+    function openHistoryPickerModal() {
+      if (!canViewHistory()) return showToast("Akses ditolak: Histori hanya untuk BOM, AOM, AOS, dan Kepala Gudang.", true);
+      document.getElementById("historyPickerModal").classList.remove("hidden");
+    }
+    function closeHistoryPickerModal() { document.getElementById("historyPickerModal").classList.add("hidden"); }
+
+    async function syncFromServer(showMsg = false) {
+      const icon = document.getElementById("syncIcon"); icon.classList.add("animate-spin");
+      try {
+        const data = await callApi("read", { subdistNm: state.branchName, gd: state.gd });
+        if (!data || data.status === "error") return showToast(data?.message || "Gagal sync", true);
+        state.branchName = data.branchName || state.branchName;
+        state.gd = data.gd || state.gd;
+        state.hasilFileName = data.hasilFileName || `HASIL OPNAME - ${state.gd || "GD"}.txt`;
+        state.warehouses = Array.isArray(data.warehouses) ? data.warehouses : state.warehouses;
+        state.activeDate = data.activeDate || todayStr();
+        state.historyDates = Array.isArray(data.historyDates) ? data.historyDates : [];
+        state.items = Array.isArray(data.items) ? data.items : [];
+        const allAging = Array.isArray(data.agingRows) ? data.agingRows : [];
+        state.agingRows = isWh01Active() ? allAging.filter(r => isToday(r.tanggal)) : [];
+        state.agingHistoryRows = allAging.filter(r => !isToday(r.tanggal));
+        if (Array.isArray(data.docMasukRows)) {
+          state.docMasukRows = data.docMasukRows.filter(r => isToday(r.tanggal || r.tglInput || r.tglDokumen));
+          state.docHistoryMasukRows = data.docMasukRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
+        }
+        if (Array.isArray(data.docKeluarRows)) {
+          state.docKeluarRows = data.docKeluarRows.filter(r => isToday(r.tanggal || r.tglInput || r.tglDokumen));
+          state.docHistoryKeluarRows = data.docKeluarRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
+        }
+        saveLocalDocs();
+        state.barcodeMap = data.barcodeMap || {};
+        state.barcodeRows = Array.isArray(data.barcodeRows) ? data.barcodeRows : [];
+        if (Array.isArray(data.branches)) setBranchList(data.branches);
+        populateDivisionFilter(data.divisions || []);
+        applyRoleAndWhVisibility();
+        document.getElementById("headerGdBadge").textContent = state.gd || "GD";
+        document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
+        document.getElementById("headerBranchMeta").textContent = `${state.branchName} • ${state.gd} • ${state.user.nama} (${state.user.jabatan})`;
+        document.getElementById("statusText").textContent = `Tersinkron (${state.gd} • ${state.activeDate})`;
+        renderItemList();
+        if (showMsg) showToast("Tersinkronisasi");
+      } catch (e) { showToast("Error sync: " + (e.message || e), true); }
+      finally { icon.classList.remove("animate-spin"); }
+    }
+
+    function populateDivisionFilter(divs) {
+      const sel = document.getElementById("filterDivisiSelect"); const prev = sel.value;
+      const set = new Set(divs.map(normalizeDivLabel));
+      state.items.forEach(it => set.add(normalizeDivLabel(it.divisiFilter || it.divisiName)));
+      const list = Array.from(set).filter(Boolean).sort();
+      sel.innerHTML = `<option value="">Semua</option>` + list.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      if (list.includes(prev)) sel.value = prev;
+    }
+
+    function buildItemBadgesHtml(pcode) {
+      if (!isWh01Active()) return "";
+      const up = String(pcode || "").trim().toUpperCase();
+      const agingCount = (state.agingRows || []).filter(r => String(r.pcode || "").trim().toUpperCase() === up).length;
+      const masukCount = getTodayDocs("MASUK").filter(r => String(r.pcode || "").trim().toUpperCase() === up).length;
+      const keluarCount = getTodayDocs("KELUAR").filter(r => String(r.pcode || "").trim().toUpperCase() === up).length;
+      const badges = [];
+      if (agingCount > 0) {
+        badges.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 tabular-nums">Aging: ${agingCount}</span>`);
+      }
+      if (masukCount > 0) {
+        badges.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300 tabular-nums">${masukCount > 1 ? `Doc Masuk: ${masukCount}` : `Doc Masuk`}</span>`);
+      }
+      if (keluarCount > 0) {
+        badges.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 tabular-nums">${keluarCount > 1 ? `Doc Keluar: ${keluarCount}` : `Doc Keluar`}</span>`);
+      }
+      return badges.join("");
+    }
+
+    function renderItemList() {
+      const el = document.getElementById("itemList");
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const divF = document.getElementById("filterDivisiSelect").value, stF = document.getElementById("filterStatusSelect").value;
+      const allowPriv = hasPrivilegedAccess();
+      state.filteredItems = state.items.filter(it => {
+        if (divF && normalizeDivLabel(it.divisiFilter || it.divisiName) !== divF) return false;
+        const done = hasAnyFisikInput(it), sel = computeSelisihInfo(it);
+        if (stF === "DONE" && !done) return false;
+        if (stF === "PENDING" && done) return false;
+        if (stF === "DIFF" && (!allowPriv || sel.kind === "zero")) return false;
+        if (!q) return true;
+        return String(it.pcode || "").toLowerCase().includes(q) || String(it.pcodename || "").toLowerCase().includes(q);
+      });
+      document.getElementById("summaryCounts").textContent = `${state.items.filter(hasAnyFisikInput).length}/${state.items.length} item`;
+      el.innerHTML = state.filteredItems.length ? state.filteredItems.map(it => {
+        const sel = computeSelisihInfo(it);
+        const cls = sel.kind === "zero" ? "text-emerald-600" : (sel.kind === "plus" ? "text-blue-700" : "text-[#d92d20]");
+        const k = String(it.kartonFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.kartonFisik)) : "-";
+        const t = String(it.tengahFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.tengahFisik)) : "-";
+        const p = String(it.kecilFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.kecilFisik)) : "-";
+        const badgesHtml = buildItemBadgesHtml(it.pcode);
+        return `<div onclick="openReviewView('${escapeAttr(it.pcode)}')" class="px-3 py-2.5 flex items-start justify-between gap-2 hover:bg-slate-50 cursor-pointer">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-extrabold tabular-nums text-slate-900">${escapeHtml(it.pcode)}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">${escapeHtml(normalizeDivLabel(it.divisiFilter || it.divisiName))}</span>
+              ${badgesHtml}
+            </div>
+            <div class="text-xs font-semibold text-slate-700 mt-1 break-words">${escapeHtml(it.pcodename)}</div>
+            <div class="mt-1.5 text-[10px] font-mono bg-slate-100 text-slate-700 inline-block px-2 py-0.5 rounded border border-slate-200/80">Fisik : ${k} / ${t} / ${p}</div>
+          </div>
+          <div class="flex flex-col items-end gap-2 shrink-0 pt-0.5">
+            <span class="text-[11px] font-bold font-mono tabular-nums ${allowPriv ? cls : "text-slate-400"}">${allowPriv ? escapeHtml(sel.label) : "-"}</span>
+            <button type="button" onclick="event.stopPropagation();openEditView('${escapeAttr(it.pcode)}')" title="Edit" class="p-1 rounded text-slate-600 hover:text-[#e52b27] hover:bg-red-50">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </button>
+          </div>
+        </div>`;
+      }).join("") : `<div class="p-8 text-center text-xs text-slate-400">Tidak ada item.</div>`;
+    }
+
+    function goToDashboard() {
+      state.reviewPcode = ""; state.editingPcode = "";
+      document.getElementById("editHeader").classList.add("hidden"); document.getElementById("mainHeader").classList.remove("hidden");
+      document.getElementById("reviewView").classList.add("hidden"); document.getElementById("editView").classList.add("hidden"); document.getElementById("listView").classList.remove("hidden");
+      document.getElementById("bottomBar").classList.remove("hidden");
+    }
+
+    function openReviewView(pcode) {
+      const it = state.items.find(i => i.pcode.toLowerCase() === String(pcode).toLowerCase()); if (!it) return;
+      state.reviewPcode = it.pcode;
+      document.getElementById("mainHeader").classList.add("hidden"); document.getElementById("editHeader").classList.remove("hidden");
+      document.getElementById("editHeaderTitle").textContent = "REVIEW FISIK";
+      document.getElementById("listView").classList.add("hidden"); document.getElementById("editView").classList.add("hidden"); document.getElementById("reviewView").classList.remove("hidden");
+      document.getElementById("bottomBar").classList.remove("hidden");
+      document.getElementById("revPcode").textContent = it.pcode; document.getElementById("revName").textContent = it.pcodename;
+      document.getElementById("revDivBadge").textContent = normalizeDivLabel(it.divisiFilter || it.divisiName);
+      document.getElementById("revKartonRaw").textContent = it.kartonFisik || "-"; document.getElementById("revKartonTotal").textContent = it.kartonFisik ? formatDotNumber(evalSafeExpr(it.kartonFisik)) : "-";
+      document.getElementById("revTengahRaw").textContent = it.tengahFisik || "-"; document.getElementById("revTengahTotal").textContent = it.tengahFisik ? formatDotNumber(evalSafeExpr(it.tengahFisik)) : "-";
+      document.getElementById("revKecilRaw").textContent = it.kecilFisik || "-"; document.getElementById("revKecilTotal").textContent = it.kecilFisik ? formatDotNumber(evalSafeExpr(it.kecilFisik)) : "-";
+      const docBox = document.getElementById("revDocBox");
+      if (isWh01Active()) {
+        docBox.classList.remove("hidden");
+        const up = it.pcode.toUpperCase();
+        const mRows = getTodayDocs("MASUK").filter(r => r.pcode.toUpperCase() === up), kRows = getTodayDocs("KELUAR").filter(r => r.pcode.toUpperCase() === up);
+        document.getElementById("revDocMasukList").innerHTML = mRows.length ? mRows.map(r => `<div class="bg-white p-1.5 rounded border border-blue-200 flex justify-between"><span>${escapeHtml(r.noDokumen)}</span><span class="font-mono">${r.karton}/${r.tengah}/${r.kecil}</span></div>`).join("") : `<div class="text-slate-400 italic">Kosong</div>`;
+        document.getElementById("revDocKeluarList").innerHTML = kRows.length ? kRows.map(r => `<div class="bg-white p-1.5 rounded border border-emerald-200 flex justify-between"><span>${escapeHtml(r.noDokumen)}</span><span class="font-mono">${r.karton}/${r.tengah}/${r.kecil}</span></div>`).join("") : `<div class="text-slate-400 italic">Kosong</div>`;
+      } else docBox.classList.add("hidden");
+      const agBox = document.getElementById("revAgingBox"), ag = isWh01Active() ? state.agingRows.filter(r => r.pcode.toUpperCase() === it.pcode.toUpperCase()) : [];
+      if (ag.length) { agBox.classList.remove("hidden"); document.getElementById("revAgingList").innerHTML = ag.map(r => `<div class="bg-white p-1.5 rounded border border-amber-200 flex justify-between"><span>${escapeHtml(r.periode)}/${escapeHtml(r.tahun)}</span><b>Qty: ${escapeHtml(r.qty)}</b></div>`).join(""); }
+      else agBox.classList.add("hidden");
+    }
+
+    function openEditView(pcode) {
+      const it = state.items.find(i => i.pcode.toLowerCase() === String(pcode).toLowerCase()); if (!it) return;
+      state.editingPcode = it.pcode;
+      document.getElementById("mainHeader").classList.add("hidden"); document.getElementById("editHeader").classList.remove("hidden");
+      document.getElementById("editHeaderTitle").textContent = "INPUT FISIK";
+      document.getElementById("listView").classList.add("hidden"); document.getElementById("reviewView").classList.add("hidden"); document.getElementById("editView").classList.remove("hidden");
+      document.getElementById("bottomBar").classList.add("hidden");
+      document.getElementById("editPcode").textContent = it.pcode; document.getElementById("editName").textContent = it.pcodename;
+      document.getElementById("editConvBadge").textContent = `Krt:${it.convUnit3 || 1} • Tgh:${it.convUnit2 || 1}`;
+      document.getElementById("editKarton").value = it.kartonFisik || ""; document.getElementById("editTengah").value = it.tengahFisik || ""; document.getElementById("editKecil").value = it.kecilFisik || "";
+      const docs = isWh01Active() ? getDocTotalsForPcode(it.pcode) : { masuk: { karton:0,tengah:0,kecil:0 }, keluar: { karton:0,tengah:0,kecil:0 } };
+      document.querySelectorAll(".edit-doc-summary").forEach(el => el.classList.toggle("hidden", !isWh01Active()));
+      document.getElementById("docInKartonVal").textContent = docs.masuk.karton; document.getElementById("docOutKartonVal").textContent = docs.keluar.karton;
+      document.getElementById("docInTengahVal").textContent = docs.masuk.tengah; document.getElementById("docOutTengahVal").textContent = docs.keluar.tengah;
+      document.getElementById("docInKecilVal").textContent = docs.masuk.kecil; document.getElementById("docOutKecilVal").textContent = docs.keluar.kecil;
+      document.getElementById("editAgingPanel").classList.add("hidden");
+      recalcEditView();
+    }
+
+    function appendOp(id, op) { const el = document.getElementById(id); el.value += op; el.focus(); recalcEditView(); }
+    function recalcEditView() {
+      ["editKarton","editTengah","editKecil"].forEach((id, i) => {
+        const target = ["convKartonVal","convTengahVal","convKecilVal"][i], v = document.getElementById(id).value.trim();
+        document.getElementById(target).textContent = v ? formatDotNumber(evalSafeExpr(v)) : "-";
+      });
+    }
+    function toggleEditAgingPanel(force) {
+      if (!isWh01Active()) return;
+      const p = document.getElementById("editAgingPanel"), open = typeof force === "boolean" ? force : p.classList.contains("hidden");
+      p.classList.toggle("hidden", !open);
+      if (open) {
+        const wrap = document.getElementById("editAgingRowsWrap"); wrap.innerHTML = "";
+        const ex = state.agingRows.filter(r => r.pcode.toUpperCase() === state.editingPcode.toUpperCase());
+        (ex.length ? ex : [{ periode:"", tahun:String(new Date().getFullYear()), qty:"" }]).forEach(r => addAgingRow(r.periode, r.tahun, r.qty, "editAgingRowsWrap"));
+      }
+    }
+    function addAgingRow(periode="", tahun="", qty="", wrapId="editAgingRowsWrap") {
+      const d = document.createElement("div"); d.className = "aging-row grid grid-cols-12 gap-1.5";
+      d.innerHTML = `<input class="ag-periode col-span-5 px-2 py-1.5 rounded border bg-white text-xs" placeholder="MM/BLN" value="${escapeAttr(periode)}"/><input class="ag-tahun col-span-3 px-2 py-1.5 rounded border bg-white text-xs" placeholder="TAHUN" value="${escapeAttr(tahun)}"/><input class="ag-qty col-span-3 px-2 py-1.5 rounded border bg-white text-xs" placeholder="QTY" value="${escapeAttr(qty)}"/><button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-red-600 font-bold">✕</button>`;
+      document.getElementById(wrapId).appendChild(d);
+    }
+    function saveEditView() {
+      const it = state.items.find(i => i.pcode.toLowerCase() === state.editingPcode.toLowerCase()); if (!it) return;
+      const kartonFisik = document.getElementById("editKarton").value.trim(), tengahFisik = document.getElementById("editTengah").value.trim(), kecilFisik = document.getElementById("editKecil").value.trim();
+      const sel = computeSelisihInfo({ ...it, kartonFisik, tengahFisik, kecilFisik });
+      const panelOpen = isWh01Active() && !document.getElementById("editAgingPanel").classList.contains("hidden");
+      const agingEntries = panelOpen ? Array.from(document.querySelectorAll("#editAgingRowsWrap .aging-row")).map(r => ({ periode: r.querySelector(".ag-periode").value.trim(), tahun: r.querySelector(".ag-tahun").value.trim(), qty: r.querySelector(".ag-qty").value.trim() })).filter(x => x.periode || x.tahun || x.qty) : [];
+      it.kartonFisik = kartonFisik; it.tengahFisik = tengahFisik; it.kecilFisik = kecilFisik; it.selisih = sel.raw; it.tanggal = state.activeDate || todayStr();
+      if (panelOpen) {
+        state.agingRows = state.agingRows.filter(r => r.pcode.toUpperCase() !== it.pcode.toUpperCase());
+        agingEntries.forEach(a => state.agingRows.push({ pcode: it.pcode, pcodename: it.pcodename, periode: a.periode, tahun: a.tahun, qty: a.qty, tanggal: it.tanggal, nama: state.user.nama, cabang: state.branchName, gd: state.gd }));
+      }
+      renderItemList(); openReviewView(it.pcode); showToast(`Menyimpan ${it.pcode}...`);
+      callApi("update", { pcode: it.pcode, pcodename: it.pcodename, kartonFisik, tengahFisik, kecilFisik, selisih: sel.raw, stock: it.stock, convUnit2: it.convUnit2, convUnit3: it.convUnit3, nama: state.user.nama, cabang: state.branchName, gd: state.gd, hasAging: panelOpen, agingEntries }).catch(() => {});
+    }
+
+    // DOKUMEN
+    function openDocModal(type, preset="") {
+      if (!canManageDocs()) return showToast("Akses ditolak", true);
+      state.activeDocType = type === "KELUAR" ? "KELUAR" : "MASUK";
+      const isM = state.activeDocType === "MASUK";
+      document.getElementById("docModalHeader").className = `${isM ? "bg-blue-700" : "bg-emerald-700"} text-white px-4 py-3 flex items-center justify-between`;
+      document.getElementById("btnSaveDoc").className = `px-4 py-2 rounded ${isM ? "bg-blue-700" : "bg-emerald-700"} text-white font-extrabold`;
+      document.getElementById("docModalTitle").textContent = `INPUT DOKUMEN ${state.activeDocType} (WH01)`;
+      document.getElementById("docModalSubtitle").textContent = `${state.branchName || "-"} • Tanggal ${todayStr()}`;
+      document.getElementById("docTanggal").value = todayStr(); document.getElementById("docPcode").value = preset; onDocPcodeInput();
+      populatePcodeDatalist(); renderDocTable(); applyRoleAndWhVisibility(); document.getElementById("docModal").classList.remove("hidden");
+    }
+    function closeDocModal() { document.getElementById("docModal").classList.add("hidden"); }
+    function onDocPcodeInput() { const f = state.items.find(i => i.pcode.toLowerCase() === document.getElementById("docPcode").value.trim().toLowerCase()); if (f) document.getElementById("docPcodename").value = f.pcodename; }
+    function renderDocTable() {
+      const rows = getTodayDocs(state.activeDocType);
+      document.getElementById("docTableCount").textContent = `${rows.length} dokumen hari ini`;
+      document.getElementById("docTableBody").innerHTML = rows.length ? rows.map(r => `<tr><td class="px-2 py-1.5">${escapeHtml(r.tglDokumen)}</td><td class="px-2 py-1.5">${escapeHtml(r.namaDokumen)}</td><td class="px-2 py-1.5 font-mono">${escapeHtml(r.noDokumen)}</td><td class="px-2 py-1.5 font-mono font-bold">${escapeHtml(r.pcode)}</td><td class="px-2 py-1.5">${escapeHtml(r.pcodename)}</td><td class="px-2 py-1.5 text-right">${r.karton}</td><td class="px-2 py-1.5 text-right">${r.tengah}</td><td class="px-2 py-1.5 text-right">${r.kecil}</td><td class="px-2 py-1.5 text-center"><button type="button" onclick="deleteDocById('${escapeAttr(r.id)}')" class="text-red-600 font-bold">Hapus</button></td></tr>`).join("") : `<tr><td colspan="9" class="px-3 py-5 text-center text-slate-400">Belum ada dokumen hari ini.</td></tr>`;
+    }
+    function handleSaveDocForm(ev) {
+      ev.preventDefault(); const now = new Date();
+      const entry = { id: `${Date.now()}_${Math.random().toString(36).slice(2,6)}`, tglDokumen: document.getElementById("docTanggal").value, namaDokumen: document.getElementById("docNama").value.trim().toUpperCase(), noDokumen: document.getElementById("docNo").value.trim().toUpperCase(), pcode: document.getElementById("docPcode").value.trim().toUpperCase(), pcodename: document.getElementById("docPcodename").value.trim().toUpperCase(), karton: parseStockNumber(document.getElementById("docKarton").value), tengah: parseStockNumber(document.getElementById("docTengah").value), kecil: parseStockNumber(document.getElementById("docKecil").value), cabang: state.branchName, user: state.user.nama, tanggal: todayStr(), jam: now.toTimeString().slice(0,8) };
+      if (state.activeDocType === "KELUAR") state.docKeluarRows.unshift(entry); else state.docMasukRows.unshift(entry);
+      saveLocalDocs(); renderDocTable(); renderItemList(); showToast("Dokumen tersimpan");
+      callApi("save_doc", { docType: state.activeDocType, entry, cabang: state.branchName }).catch(() => {});
+    }
+    function deleteDocById(id) {
+      if (state.activeDocType === "KELUAR") state.docKeluarRows = state.docKeluarRows.filter(r => r.id !== id);
+      else state.docMasukRows = state.docMasukRows.filter(r => r.id !== id);
+      saveLocalDocs(); renderDocTable(); renderItemList();
+      callApi("delete_doc", { docType: state.activeDocType, id, cabang: state.branchName }).catch(() => {});
+    }
+    function deleteAllDocs() {
+      if (!confirm(`Hapus semua dokumen ${state.activeDocType} hari ini?`)) return;
+      if (state.activeDocType === "KELUAR") state.docKeluarRows = state.docKeluarRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
+      else state.docMasukRows = state.docMasukRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
+      saveLocalDocs(); renderDocTable(); renderItemList();
+      callApi("delete_all_dokumen", { docType: state.activeDocType, cabang: state.branchName }).catch(() => {});
+    }
+    function downloadDocTemplate() { const ws = XLSX.utils.aoa_to_sheet([["TANGGAL DOKUMEN","NAMA DOKUMEN","NO. DOKUMEN","KODE BARANG","NAMA BARANG","KARTON","TENGAH","PCS"],[todayStr(),"SJ","DOK-001","351205","KOPIKAP JUMBO",1,0,0]]); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "TEMPLATE"); XLSX.writeFile(wb, `TEMPLATE_DOKUMEN_${state.activeDocType}.xlsx`); }
+    async function handleDocXlsUpload(ev) {
+      const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+      const now = new Date();
+      rows.forEach((r, i) => {
+        const pcode = String(r["KODE BARANG"] || r.PCODE || "").trim().toUpperCase(); if (!pcode) return;
+        const found = state.items.find(it => it.pcode.toUpperCase() === pcode);
+        const entry = { id: `${Date.now()}_${i}`, tglDokumen: String(r["TANGGAL DOKUMEN"] || todayStr()), namaDokumen: String(r["NAMA DOKUMEN"] || "").toUpperCase(), noDokumen: String(r["NO. DOKUMEN"] || "").toUpperCase(), pcode, pcodename: String(r["NAMA BARANG"] || found?.pcodename || "").toUpperCase(), karton: parseStockNumber(r.KARTON), tengah: parseStockNumber(r.TENGAH), kecil: parseStockNumber(r.PCS), cabang: state.branchName, user: state.user.nama, tanggal: todayStr(), jam: now.toTimeString().slice(0,8) };
+        if (state.activeDocType === "KELUAR") state.docKeluarRows.unshift(entry); else state.docMasukRows.unshift(entry);
+      });
+      saveLocalDocs(); renderDocTable(); renderItemList(); showToast("Upload dokumen selesai");
+    }
+    function exportDocTxt(type) {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const rows = getTodayDocs(type);
+      const lines = rows.map(r => [r.tglDokumen, r.namaDokumen, r.noDokumen, r.karton, r.tengah, r.kecil, r.cabang || state.branchName, r.user || state.user.nama, r.tanggal || todayStr(), r.jam || ""].join("|"));
+      downloadBlob(lines.join("\n") + "\n", `INPUT DOKUMEN ${type}.txt`, "text/plain;charset=utf-8");
+    }
+    function exportHasilTxt() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const gd = state.gd || "GD";
+      const lines = [`# TOOLS OPNAME - HASIL OPNAME - ${gd}`].concat(state.items.filter(hasAnyFisikInput).map(it => `${it.pcode} | ${it.pcodename} | ${it.kartonFisik||""} | ${it.tengahFisik||""} | ${it.kecilFisik||""} | ${computeSelisihInfo(it).raw}|${state.user.nama}|${state.branchName}|${gd}|${it.tanggal||todayStr()}|${it.jam||""}`));
+      downloadBlob(lines.join("\n") + "\n", `HASIL OPNAME - ${gd}.txt`, "text/plain;charset=utf-8");
+    }
+
+    // DOWNLOAD KKSO (PDF / PRINT VIEW)
+    function formatCutoffDateIndo(isoOrRaw) {
+      const norm = normalizeDateOnly(isoOrRaw) || todayStr();
+      const parts = norm.split("-").map(Number);
+      const dt = new Date(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1);
+      const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      const romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+      const mIdx = Math.max(0, Math.min(11, dt.getMonth()));
+      return {
+        dayName: days[dt.getDay()] || "",
+        dayNum: String(dt.getDate()),
+        monthName: months[mIdx] || "",
+        romanMonth: romans[mIdx] || "I",
+        year: String(dt.getFullYear())
+      };
+    }
+
+    function exportKksoPdf() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const items = Array.isArray(state.items) ? state.items : [];
+      if (!items.length) return showToast("Belum ada data barang untuk dicetak KKSO.", true);
+
+      const branch = state.branchName || state.user?.cabang || "-";
+      const wh = state.gd || "WH01";
+      const isWh01 = isWh01Active();
+      const cutoff = formatCutoffDateIndo(state.activeDate || todayStr());
+      const fallbackSvgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderFallbackLogoSvg("kkso"));
+      const logoSrc = CUSTOM_LOGO_URL || fallbackSvgDataUrl;
+
+      const rowsHtml = items.map((it, idx) => {
+        const c3 = Math.max(1, parseStockNumber(it.convUnit3) || 1);
+        const c2 = Math.max(1, parseStockNumber(it.convUnit2) || 1);
+        const kRaw = evalSafeExpr(it.kartonFisik);
+        const tRaw = evalSafeExpr(it.tengahFisik);
+        const pRaw = evalSafeExpr(it.kecilFisik);
+
+        let totK = kRaw, totT = tRaw, totP = pRaw;
+        if (isWh01) {
+          const docs = getDocTotalsForPcode(it.pcode);
+          totK = kRaw - docs.masuk.karton + docs.keluar.karton;
+          totT = tRaw - docs.masuk.tengah + docs.keluar.tengah;
+          totP = pRaw - docs.masuk.kecil + docs.keluar.kecil;
+        }
+        const totalBks = (kRaw * c3) + (tRaw * c2) + pRaw;
+
+        return `<tr>
+          <td class="c-no">${idx + 1}</td>
+          <td class="c-code">${escapeHtml(it.pcode || "")}</td>
+          <td class="c-name">${escapeHtml(it.pcodename || "")}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(c3))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(kRaw))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(tRaw))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(pRaw))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(totK))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(totT))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(totP))}</td>
+          <td class="c-num bold">${escapeHtml(formatDotNumber(totalBks))}</td>
+        </tr>`;
+      }).join("");
+
+      const printHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>KKSO - ${escapeHtml(branch)} - ${escapeHtml(wh)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 7mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 8.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .hdr-wrap { width: 100%; margin-bottom: 8px; padding: 2px 0; }
+    .hdr-table { width: 100%; border-collapse: collapse; border: none; }
+    .hdr-table td { border: none; padding: 1.5px 4px; vertical-align: top; font-size: 9.5px; line-height: 1.3; }
+    .hdr-left { width: 52%; font-weight: 800; }
+    .hdr-right { width: 48%; font-weight: 800; padding-left: 16px !important; }
+    .hdr-logo-cell { width: 120px; text-align: right; vertical-align: middle !important; padding: 0 !important; }
+    .kkso-logo { width: 104px; height: 104px; object-fit: contain; display: inline-block; }
+    .company-title { font-size: 13px; font-weight: 900; margin-bottom: 2px; }
+    .doc-title { font-size: 9.5px; font-weight: 800; }
+    table.kkso { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    table.kkso th, table.kkso td { border: 1px solid #111827; padding: 2.5px 4px; vertical-align: middle; word-wrap: break-word; }
+    thead th { background: #f3f4f6; font-weight: 800; text-align: center; font-size: 7.5px; }
+    .c-no { width: 28px; text-align: center; }
+    .c-code { width: 66px; text-align: center; font-family: monospace; }
+    .c-name { text-align: left; }
+    .c-num { width: 54px; text-align: right; font-variant-numeric: tabular-nums; }
+    .bold { font-weight: 700; }
+    .foot-note { margin-top: 5px; display: flex; justify-content: space-between; font-size: 7.5px; font-weight: 700; }
+    .sign-section { margin-top: 10px; page-break-inside: avoid; }
+    .sign-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .sign-table th, .sign-table td { border: 1px solid #111827; text-align: center; font-size: 7.5px; padding: 4px 3px; vertical-align: top; }
+    .sign-table th { background: #f3f4f6; font-weight: 800; }
+    .sign-space { height: 52px; }
+    .sign-names-row td { border-top: none; font-weight: 800; font-size: 7.5px; padding: 4px 2px; vertical-align: bottom; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="hdr-wrap">
+    <table class="hdr-table">
+      <tr>
+        <td class="hdr-left company-title">PT. CIPTA NIAGA SEMESTA</td>
+        <td class="hdr-right"></td>
+        <td rowspan="6" class="hdr-logo-cell"><img src="${escapeAttr(logoSrc)}" alt="LOGO ELITE TEAM" class="kkso-logo" onerror="this.onerror=null;this.src='${escapeAttr(fallbackSvgDataUrl)}';" /></td>
+      </tr>
+      <tr>
+        <td class="hdr-left">BRANCH / SUB BRANCH :</td>
+        <td class="hdr-right">${escapeHtml(branch)}</td>
+      </tr>
+      <tr>
+        <td class="hdr-left">WAREHOUSE</td>
+        <td class="hdr-right">: ${escapeHtml(wh)}</td>
+      </tr>
+      <tr>
+        <td class="hdr-left doc-title">KERTAS KERJA STOCK OPNAME BARANG ( KKSO )</td>
+        <td class="hdr-right"></td>
+      </tr>
+      <tr>
+        <td class="hdr-left">CUT OFF PERHITUNGAN FISIK PER TANGGAL</td>
+        <td class="hdr-right">${escapeHtml(cutoff.dayName)},${escapeHtml(cutoff.dayNum)} ${escapeHtml(cutoff.monthName)} ${escapeHtml(cutoff.year)}</td>
+      </tr>
+      <tr>
+        <td class="hdr-left">TEAM</td>
+        <td class="hdr-right">: ${escapeHtml(cutoff.romanMonth)}</td>
+      </tr>
+    </table>
+  </div>
+  <table class="kkso">
+    <thead>
+      <tr>
+        <th rowspan="2" style="width:30px;">NO</th>
+        <th rowspan="2" style="width:68px;">KODE BARANG</th>
+        <th rowspan="2">NAMA BARANG</th>
+        <th rowspan="2" style="width:48px;">ISI / KRT</th>
+        <th colspan="3">HASIL PERHITUNGAN FISIK</th>
+        <th colspan="3">TOTAL</th>
+        <th rowspan="2" style="width:68px;">TOTAL DLM BKS</th>
+      </tr>
+      <tr>
+        <th style="width:52px;">KARTON</th>
+        <th style="width:48px;">RCG</th>
+        <th style="width:48px;">BKS</th>
+        <th style="width:52px;">KARTON</th>
+        <th style="width:48px;">RCG</th>
+        <th style="width:48px;">BKS</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <div class="foot-note">
+    <span>${escapeHtml(branch)} - ${escapeHtml(wh)}</span>
+    <span>* CORET YANG TIDAK PERLU</span>
+  </div>
+  <div class="sign-section">
+    <table class="sign-table">
+      <thead>
+        <tr>
+          <th colspan="2">PELAKSANA STOCK OPNAME</th>
+          <th colspan="4">SAKSI</th>
+          <th colspan="3">MENGETAHUI,</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="2"><div class="sign-space"></div></td>
+          <td colspan="4"><div class="sign-space"></div></td>
+          <td colspan="3"><div class="sign-space"></div></td>
+        </tr>
+        <tr class="sign-names-row">
+          <td>CHECKER</td>
+          <td>KEPALA GUDANG</td>
+          <td>SPV LOG</td>
+          <td>SPV FA</td>
+          <td>AOS</td>
+          <td>TTS</td>
+          <td>BOM</td>
+          <td>ROM</td>
+          <td>TTM</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 350); };</scr` + `ipt>
+</body>
+</html>`;
+
+      const win = window.open("", "_blank");
+      if (!win) return showToast("Popup diblokir browser. Izinkan popup untuk mencetak PDF KKSO.", true);
+      win.document.open();
+      win.document.write(printHtml);
+      win.document.close();
+      showToast("Jendela cetak PDF KKSO dibuka.");
+    }
+
+    // AGING EXPORT
+    function openAgingSummaryModal() {
+      if (!isWh01Active()) return showToast("Hanya WH01", true);
+      document.getElementById("agingSummaryCount").textContent = `${state.agingRows.length} baris hari ini`;
+      document.getElementById("agingSummaryBody").innerHTML = state.agingRows.map(r => `<tr><td class="px-3 py-2 font-bold">${escapeHtml(r.pcode)}</td><td class="px-3 py-2">${escapeHtml(r.periode)}</td><td class="px-3 py-2">${escapeHtml(r.tahun)}</td><td class="px-3 py-2 font-bold">${escapeHtml(r.qty)}</td><td class="px-3 py-2"><button type="button" onclick="closeAgingSummaryModal();openEditView('${escapeAttr(r.pcode)}')" class="text-amber-700 font-bold">Edit</button></td></tr>`).join("") || `<tr><td colspan="5" class="px-3 py-5 text-center text-slate-400">Kosong</td></tr>`;
+      applyRoleAndWhVisibility();
+      document.getElementById("agingSummaryModal").classList.remove("hidden");
+    }
+    function closeAgingSummaryModal() { document.getElementById("agingSummaryModal").classList.add("hidden"); }
+    function buildAgingXlsXml(rows) {
+      const headerRow = `<Row>
+        <Cell ss:StyleID="Default"><Data ss:Type="String">Pcode</Data></Cell>
+        <Cell ss:StyleID="Default"><Data ss:Type="String">Periode</Data></Cell>
+        <Cell ss:StyleID="Default"><Data ss:Type="String">Tahun</Data></Cell>
+        <Cell ss:StyleID="Default"><Data ss:Type="String">Qty</Data></Cell>
+      </Row>`;
+      const dataRows = (rows || []).map(r => {
+        const pcodeVal = String(r.pcode ?? "").trim();
+        const periodeRaw = String(r.periode ?? "").trim();
+        const tahunRaw = String(r.tahun ?? "").trim();
+        const qtyRaw = String(r.qty ?? "").trim();
+        const pcodeIsNum = /^\d+$/.test(pcodeVal);
+        const periodeIsNum = /^\d+$/.test(periodeRaw);
+        const tahunIsNum = /^\d+$/.test(tahunRaw);
+        return `<Row>
+          <Cell ss:StyleID="Default"><Data ss:Type="${pcodeIsNum ? "Number" : "String"}">${xmlEsc(pcodeVal)}</Data></Cell>
+          <Cell ss:StyleID="Default"><Data ss:Type="${periodeIsNum ? "Number" : "String"}">${xmlEsc(periodeRaw)}</Data></Cell>
+          <Cell ss:StyleID="Default"><Data ss:Type="${tahunIsNum ? "Number" : "String"}">${xmlEsc(tahunRaw)}</Data></Cell>
+          <Cell ss:StyleID="Default"><Data ss:Type="String">${xmlEsc(qtyRaw)}</Data></Cell>
+        </Row>`;
+      }).join("");
+      return `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Default"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+  </Styles>
+  <Worksheet ss:Name="Sheet1">
+    <Table>
+      ${headerRow}
+      ${dataRows}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+    }
+    function exportAgingXls() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      downloadBlob(buildAgingXlsXml(state.agingRows), `AGING_STOCK_${state.branchName || "CABANG"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
+    }
+
+    // DOWNLOAD LSO
+    function xmlEsc(v) {
+      return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    }
+    function xmlCell(val, styleId = "Data", isNum = false) {
+      if (isNum && typeof val === "number" && Number.isFinite(val)) return `<Cell ss:StyleID="${styleId}"><Data ss:Type="Number">${val}</Data></Cell>`;
+      return `<Cell ss:StyleID="${styleId}"><Data ss:Type="String">${xmlEsc(val)}</Data></Cell>`;
+    }
+    function exportGabunganXls() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      try {
+        const mToday = getTodayDocs("MASUK");
+        const kToday = getTodayDocs("KELUAR");
+        const agingToday = isWh01Active() ? (state.agingRows || []) : [];
+
+        const lsoXmlRows = state.items.map(it => {
+          const kF = evalSafeExpr(it.kartonFisik), tF = evalSafeExpr(it.tengahFisik), pF = evalSafeExpr(it.kecilFisik);
+          const c3 = Math.max(1, parseStockNumber(it.convUnit3) || 1), c2 = Math.max(1, parseStockNumber(it.convUnit2) || 1);
+          const pcodeUp = String(it.pcode || "").trim().toUpperCase();
+          const dM = mToday.filter(r => String(r.pcode || "").trim().toUpperCase() === pcodeUp).reduce((a, r) => ({ k: a.k + parseStockNumber(r.karton), t: a.t + parseStockNumber(r.tengah), p: a.p + parseStockNumber(r.kecil) }), { k: 0, t: 0, p: 0 });
+          const dK = kToday.filter(r => String(r.pcode || "").trim().toUpperCase() === pcodeUp).reduce((a, r) => ({ k: a.k + parseStockNumber(r.karton), t: a.t + parseStockNumber(r.tengah), p: a.p + parseStockNumber(r.kecil) }), { k: 0, t: 0, p: 0 });
+          const totFisikPcs = (kF * c3 + tF * c2 + pF) - (dM.k * c3 + dM.t * c2 + dM.p) + (dK.k * c3 + dK.t * c2 + dK.p);
+          const totF = convertPcsToKtp(totFisikPcs, c3, c2);
+          const stockPcs = parseStockNumber(it.stock);
+          const totM = convertPcsToKtp(stockPcs, c3, c2);
+          const sel = convertPcsToKtp(totFisikPcs - stockPcs, c3, c2);
+          return `<Row>
+            ${xmlCell(it.pcode, "Data")}${xmlCell(it.pcodename, "Data")}
+            ${xmlCell(kF, "Num", true)}${xmlCell(tF, "Num", true)}${xmlCell(pF, "Num", true)}
+            ${xmlCell(dM.k, "Num", true)}${xmlCell(dM.t, "Num", true)}${xmlCell(dM.p, "Num", true)}
+            ${xmlCell(dK.k, "Num", true)}${xmlCell(dK.t, "Num", true)}${xmlCell(dK.p, "Num", true)}
+            ${xmlCell(totF.karton, "Num", true)}${xmlCell(totF.tengah, "Num", true)}${xmlCell(totF.kecil, "Num", true)}
+            ${xmlCell(totM.karton, "Num", true)}${xmlCell(totM.tengah, "Num", true)}${xmlCell(totM.kecil, "Num", true)}
+            ${xmlCell(sel.karton, "Num", true)}${xmlCell(sel.tengah, "Num", true)}${xmlCell(sel.kecil, "Num", true)}
+          </Row>`;
+        }).join("");
+
+        const lsoHeader = `<Row>
+          <Cell ss:MergeDown="1" ss:StyleID="Hdr"><Data ss:Type="String">PCODE</Data></Cell>
+          <Cell ss:MergeDown="1" ss:StyleID="Hdr"><Data ss:Type="String">PCODENAME</Data></Cell>
+          <Cell ss:MergeAcross="2" ss:StyleID="Hdr"><Data ss:Type="String">FISIK</Data></Cell>
+          <Cell ss:MergeAcross="2" ss:StyleID="Hdr"><Data ss:Type="String">DOKUMEN MASUK</Data></Cell>
+          <Cell ss:MergeAcross="2" ss:StyleID="Hdr"><Data ss:Type="String">DOKUMEN KELUAR</Data></Cell>
+          <Cell ss:MergeAcross="2" ss:StyleID="Hdr"><Data ss:Type="String">TOTAL FISIK</Data></Cell>
+          <Cell ss:MergeAcross="2" ss:StyleID="Hdr"><Data ss:Type="String">TOTAL MTX</Data></Cell>
+          <Cell ss:MergeAcross="2" ss:StyleID="Hdr"><Data ss:Type="String">SELISIH</Data></Cell>
+        </Row><Row>
+          <Cell ss:Index="3" ss:StyleID="Hdr"><Data ss:Type="String">KARTON</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">TENGAH</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">KECIL</Data></Cell>
+          <Cell ss:StyleID="Hdr"><Data ss:Type="String">KARTON</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">TENGAH</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">KECIL</Data></Cell>
+          <Cell ss:StyleID="Hdr"><Data ss:Type="String">KARTON</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">TENGAH</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">KECIL</Data></Cell>
+          <Cell ss:StyleID="Hdr"><Data ss:Type="String">KARTON</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">TENGAH</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">KECIL</Data></Cell>
+          <Cell ss:StyleID="Hdr"><Data ss:Type="String">KARTON</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">TENGAH</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">KECIL</Data></Cell>
+          <Cell ss:StyleID="Hdr"><Data ss:Type="String">KARTON</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">TENGAH</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">KECIL</Data></Cell>
+        </Row>`;
+
+        const hasilHdr = `<Row>${xmlCell("PCODE","Hdr")}${xmlCell("PCODENAME","Hdr")}${xmlCell("KARTON","Hdr")}${xmlCell("TENGAH","Hdr")}${xmlCell("KECIL","Hdr")}${xmlCell("SELISIH","Hdr")}${xmlCell("NAMA","Hdr")}${xmlCell("TANGGAL","Hdr")}${xmlCell("JAM","Hdr")}</Row>`;
+        const hasilRows = state.items.filter(hasAnyFisikInput).map(it => `<Row>${xmlCell(it.pcode,"Data")}${xmlCell(it.pcodename,"Data")}${xmlCell(it.kartonFisik||"","Data")}${xmlCell(it.tengahFisik||"","Data")}${xmlCell(it.kecilFisik||"","Data")}${xmlCell(computeSelisihInfo(it).raw,"Data")}${xmlCell(state.user.nama,"Data")}${xmlCell(it.tanggal||todayStr(),"Data")}${xmlCell(it.jam||"","Data")}</Row>`).join("");
+
+        const docHdr = `<Row>${xmlCell("TGL DOKUMEN","Hdr")}${xmlCell("NAMA DOKUMEN","Hdr")}${xmlCell("NO. DOKUMEN","Hdr")}${xmlCell("PCODE","Hdr")}${xmlCell("PCODENAME","Hdr")}${xmlCell("KARTON","Hdr")}${xmlCell("TENGAH","Hdr")}${xmlCell("KECIL","Hdr")}${xmlCell("CABANG","Hdr")}${xmlCell("USER","Hdr")}${xmlCell("TANGGAL","Hdr")}${xmlCell("JAM","Hdr")}</Row>`;
+        const docXmlRows = (rows) => rows.map(r => `<Row>${xmlCell(r.tglDokumen,"Data")}${xmlCell(r.namaDokumen,"Data")}${xmlCell(r.noDokumen,"Data")}${xmlCell(r.pcode,"Data")}${xmlCell(r.pcodename,"Data")}${xmlCell(parseStockNumber(r.karton),"Num",true)}${xmlCell(parseStockNumber(r.tengah),"Num",true)}${xmlCell(parseStockNumber(r.kecil),"Num",true)}${xmlCell(r.cabang||state.branchName,"Data")}${xmlCell(r.user||state.user.nama,"Data")}${xmlCell(r.tanggal||todayStr(),"Data")}${xmlCell(r.jam||"","Data")}</Row>`).join("");
+
+        const agingHdr = `<Row>${xmlCell("Pcode","Hdr")}${xmlCell("Periode","Hdr")}${xmlCell("Tahun","Hdr")}${xmlCell("Qty","Hdr")}</Row>`;
+        const agingXmlRows = agingToday.map(r => `<Row>${xmlCell(r.pcode,"Data")}${xmlCell(r.periode,"Data")}${xmlCell(r.tahun,"Data")}${xmlCell(String(r.qty ?? ""),"Data")}</Row>`).join("");
+
+        const xmlDoc = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Default"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+    <Style ss:ID="Hdr"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>
+    <Style ss:ID="Data"><Font ss:FontName="Calibri" ss:Size="11"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>
+    <Style ss:ID="Num"><Font ss:FontName="Calibri" ss:Size="11"/><Alignment ss:Horizontal="Right"/><NumberFormat ss:Format="#,##0.##"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>
+  </Styles>
+  <Worksheet ss:Name="LSO"><Table>${lsoHeader}${lsoXmlRows}</Table></Worksheet>
+  <Worksheet ss:Name="HASIL OPNAME"><Table>${hasilHdr}${hasilRows}</Table></Worksheet>
+  <Worksheet ss:Name="DOKUMEN MASUK"><Table>${docHdr}${docXmlRows(mToday)}</Table></Worksheet>
+  <Worksheet ss:Name="DOKUMEN KELUAR"><Table>${docHdr}${docXmlRows(kToday)}</Table></Worksheet>
+  <Worksheet ss:Name="AGING STOCK"><Table>${agingHdr}${agingXmlRows}</Table></Worksheet>
+</Workbook>`;
+        downloadBlob(xmlDoc, `GABUNGAN_OPNAME_${state.gd || "GD"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
+        showToast("DOWNLOAD LSO (.XLS) BERHASIL");
+      } catch (err) { showToast("Gagal export LSO: " + (err?.message || err), true); }
+    }
+
+    // HISTORIS (PILIH TANGGAL & OTORISASI)
+    function getHistoryUserLabel(r) {
+      return String(r?.user || r?.nama || r?.nik || "-").trim() || "-";
+    }
+    function getHistoryTimeLabel(r) {
+      const rawJam = String(r?.jam || "").trim();
+      if (rawJam) return rawJam;
+      const rawTgl = String(r?.tanggal || r?.tglInput || "").trim();
+      const m = rawTgl.match(/(\d{2}:\d{2}(?::\d{2})?)/);
+      return m ? m[1] : "";
+    }
+    function getHistoryDateTimeLabel(r) {
+      const d = normalizeDateOnly(r?.tanggal || r?.tglInput || r?.tglDokumen);
+      const t = getHistoryTimeLabel(r);
+      return [d, t].filter(Boolean).join(" ");
+    }
+
+    async function onHistoryDatePickerChange() {
+      const picked = document.getElementById("historyDatePicker").value || "";
+      state.historySelectedDate = picked;
+      const sel = document.getElementById("historyDateSelect");
+      if (sel) {
+        const exists = Array.from(sel.options).some(o => o.value === picked);
+        sel.value = exists ? picked : "";
+      }
+      await loadHistoryData(state.historyType, picked);
+    }
+
+    async function onHistoryDateSelectChange() {
+      const picked = document.getElementById("historyDateSelect").value || "";
+      state.historySelectedDate = picked;
+      const dp = document.getElementById("historyDatePicker");
+      if (dp) dp.value = picked;
+      await loadHistoryData(state.historyType, picked);
+    }
+
+    async function clearHistoryDateFilter() {
+      state.historySelectedDate = "";
+      document.getElementById("historyDatePicker").value = "";
+      document.getElementById("historyDateSelect").value = "";
+      await loadHistoryData(state.historyType, "");
+    }
+
+    async function openHistoryModal(type) {
+      if (!canViewHistory()) return showToast("Akses ditolak: Histori hanya untuk BOM, AOM, AOS, dan Kepala Gudang.", true);
+      state.historyType = type;
+      state.historySelectedDate = "";
+
+      const metaMap = {
+        OPNAME: {
+          title: `Historis Opname (${state.gd || "WH01"})`,
+          headerCls: "bg-[#0f172a] text-white",
+          searchPh: "Cari PCODE, nama, selisih, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export CSV",
+          showTxt: true
+        },
+        MASUK: {
+          title: "Historis Dokumen Masuk",
+          headerCls: "bg-blue-700 text-white",
+          searchPh: "Cari PCODE, nama, no. dok, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export CSV",
+          showTxt: true
+        },
+        KELUAR: {
+          title: "Historis Dokumen Keluar",
+          headerCls: "bg-emerald-700 text-white",
+          searchPh: "Cari PCODE, nama, no. dok, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export CSV",
+          showTxt: true
+        },
+        AGING: {
+          title: "Historis Aging Stock",
+          headerCls: "bg-amber-700 text-white",
+          searchPh: "Cari PCODE, nama, periode, tahun, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export XLS",
+          showTxt: false
+        }
+      };
+
+      const meta = metaMap[type] || metaMap.OPNAME;
+      document.getElementById("historyModalHeader").className = `${meta.headerCls} px-4 py-3 flex items-center justify-between gap-2`;
+      document.getElementById("historyModalTitle").textContent = meta.title;
+      document.getElementById("historyModalSubtitle").textContent = `${state.branchName || "-"} • Otorisasi: ${state.user.jabatan || "-"}`;
+      document.getElementById("historySearchInput").placeholder = meta.searchPh;
+      document.getElementById("historySearchInput").value = "";
+      document.getElementById("historyDatePicker").value = "";
+
+      const allowDl = canDownloadData();
+      const btnTxt = document.getElementById("btnExportHistoryTxt");
+      const btnXls = document.getElementById("btnExportHistory");
+      btnTxt.textContent = meta.txtLabel;
+      btnXls.textContent = meta.xlsLabel;
+      btnTxt.classList.toggle("hidden", !allowDl || !meta.showTxt);
+      btnXls.classList.toggle("hidden", !allowDl);
+
+      document.getElementById("historyDateSelect").innerHTML = `<option value="">Semua Tanggal Input</option>`;
+      document.getElementById("historySummary").textContent = "Memuat...";
+      document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-slate-400">Memuat data historis...</div>`;
+      document.getElementById("historyModal").classList.remove("hidden");
+
+      await loadHistoryData(type, "");
+    }
+
+    async function refreshHistoryModal() {
+      const icon = document.getElementById("historyRefreshIcon");
+      icon?.classList.add("animate-spin");
+      try {
+        await loadHistoryData(state.historyType, state.historySelectedDate || "");
+        showToast("Historis diperbarui");
+      } finally {
+        icon?.classList.remove("animate-spin");
+      }
+    }
+
+    async function loadHistoryData(type, selectedDate = "") {
+      if (!canViewHistory()) return;
+      try {
+        const normalizeHistoryRecord = (r, kind) => {
+          const rec = r && typeof r === "object" ? { ...r } : {};
+          rec.tanggal = normalizeDateOnly(rec.tanggal || rec.tglInput || rec.date || rec.createdAt || rec.tglDokumen || "");
+          rec.jam = String(rec.jam || rec.waktu || rec.time || "").trim();
+          rec.user = String(rec.user || rec.nama || rec.nik || rec.createdBy || "-").trim() || "-";
+          rec.pcode = String(rec.pcode || rec.kodeBarang || rec.kode || "").trim().toUpperCase();
+          rec.pcodename = String(rec.pcodename || rec.namaBarang || rec.namaItem || "").trim().toUpperCase();
+          if (kind === "AGING") {
+            rec.periode = String(rec.periode ?? rec.bulan ?? rec.expPeriode ?? "").trim();
+            rec.tahun = String(rec.tahun ?? rec.expTahun ?? "").trim();
+            rec.qty = rec.qty ?? rec.jumlah ?? 0;
+          } else if (kind === "MASUK" || kind === "KELUAR") {
+            rec.tglDokumen = normalizeDateOnly(rec.tglDokumen || rec.tanggalDokumen || rec.tanggal || "");
+            rec.namaDokumen = String(rec.namaDokumen || rec.jenisDokumen || rec.dok || kind).trim().toUpperCase();
+            rec.noDokumen = String(rec.noDokumen || rec.noDok || rec.nomorDokumen || "").trim().toUpperCase();
+            rec.karton = parseStockNumber(rec.karton ?? rec.krt ?? 0);
+            rec.tengah = parseStockNumber(rec.tengah ?? rec.tgh ?? 0);
+            rec.kecil = parseStockNumber(rec.kecil ?? rec.pcs ?? 0);
+          }
+          return rec;
+        };
+
+        const extractRowsFromResponse = (res, kind) => {
+          if (!res || typeof res !== "object") return [];
+          const candidates = kind === "AGING"
+            ? [res.agingHistoryRows, res.agingRows, res.rows, res.data, res.items]
+            : kind === "MASUK"
+              ? [res.docHistoryMasukRows, res.docMasukRows, res.masukRows, res.rows, res.data]
+              : kind === "KELUAR"
+                ? [res.docHistoryKeluarRows, res.docKeluarRows, res.keluarRows, res.rows, res.data]
+                : [res.rows, res.opnameRows, res.data];
+          for (const arr of candidates) {
+            if (Array.isArray(arr) && arr.length) return arr.map(x => normalizeHistoryRecord(x, kind));
+          }
+          return [];
+        };
+
+        const apiParams = { subdistNm: state.branchName, gd: state.gd };
+        if (selectedDate) apiParams.tanggal = selectedDate;
+
+        if (type === "OPNAME") {
+          const res = await callApi("read_history", { ...apiParams, type: "OPNAME" });
+          if (res?.status === "error") {
+            showToast(res.message || "Gagal memuat histori opname", true);
+          }
+          state.historyRows = extractRowsFromResponse(res, "OPNAME");
+          if (Array.isArray(res?.historyDates)) {
+            state.historyDates = res.historyDates.map(normalizeDateOnly).filter(Boolean);
+          }
+        } else if (type === "AGING") {
+          let rows = (Array.isArray(state.agingHistoryRows) ? state.agingHistoryRows : []).map(x => normalizeHistoryRecord(x, "AGING"));
+          if (!rows.length || selectedDate) {
+            try {
+              const res = await callApi("read_history", { ...apiParams, type: "AGING" });
+              rows = extractRowsFromResponse(res, "AGING");
+            } catch (_) {}
+          }
+          if (!rows.length && Array.isArray(state.agingRows) && state.agingRows.length) {
+            rows = state.agingRows.map(x => normalizeHistoryRecord(x, "AGING"));
+          }
+          state.historyRows = rows;
+        } else if (type === "MASUK") {
+          let rows = (Array.isArray(state.docHistoryMasukRows) ? state.docHistoryMasukRows : []).map(x => normalizeHistoryRecord(x, "MASUK"));
+          if (!rows.length || selectedDate) {
+            try {
+              const res = await callApi("read_history", { ...apiParams, type: "MASUK" });
+              rows = extractRowsFromResponse(res, "MASUK");
+            } catch (_) {}
+          }
+          if (!rows.length && Array.isArray(state.docMasukRows) && state.docMasukRows.length) {
+            rows = state.docMasukRows.map(x => normalizeHistoryRecord(x, "MASUK"));
+          }
+          state.historyRows = rows;
+        } else {
+          let rows = (Array.isArray(state.docHistoryKeluarRows) ? state.docHistoryKeluarRows : []).map(x => normalizeHistoryRecord(x, "KELUAR"));
+          if (!rows.length || selectedDate) {
+            try {
+              const res = await callApi("read_history", { ...apiParams, type: "KELUAR" });
+              rows = extractRowsFromResponse(res, "KELUAR");
+            } catch (_) {}
+          }
+          if (!rows.length && Array.isArray(state.docKeluarRows) && state.docKeluarRows.length) {
+            rows = state.docKeluarRows.map(x => normalizeHistoryRecord(x, "KELUAR"));
+          }
+          state.historyRows = rows;
+        }
+
+        const dateSet = new Set([
+          ...(Array.isArray(state.historyDates) ? state.historyDates.map(normalizeDateOnly) : []),
+          ...state.historyRows.map(r => normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen))
+        ].filter(Boolean));
+        if (selectedDate) dateSet.add(normalizeDateOnly(selectedDate));
+        const dates = Array.from(dateSet).sort().reverse();
+
+        document.getElementById("historyDateSelect").innerHTML =
+          `<option value="">Semua Tanggal Input</option>` +
+          dates.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join("");
+        document.getElementById("historyDateSelect").value = selectedDate && dates.includes(selectedDate) ? selectedDate : "";
+
+        renderHistoryView();
+      } catch (e) {
+        state.historyRows = [];
+        document.getElementById("historySummary").textContent = "0 baris";
+        document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-red-600 font-semibold">Gagal memuat historis: ${escapeHtml(e?.message || e)}</div>`;
+      }
+    }
+
+    function closeHistoryModal() {
+      document.getElementById("historyModal").classList.add("hidden");
+    }
+
+    function getFilteredHistoryRows() {
+      const df = state.historySelectedDate || document.getElementById("historyDatePicker")?.value || document.getElementById("historyDateSelect")?.value || "";
+      const q = (document.getElementById("historySearchInput")?.value || "").trim().toLowerCase();
+      return state.historyRows.filter(r => {
+        if (df && normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen) !== df) return false;
+        if (!q) return true;
+        const hay = [
+          r.pcode, r.pcodename, r.noDokumen, r.namaDokumen,
+          r.periode, r.tahun, r.qty, r.selisih,
+          getHistoryUserLabel(r), getHistoryDateTimeLabel(r)
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderHistoryView() {
+      const rows = getFilteredHistoryRows();
+      const unitLabel = state.historyType === "AGING" ? "baris aging" : (state.historyType === "OPNAME" ? "baris" : "dokumen");
+      const activeDateLabel = state.historySelectedDate ? ` • Tanggal: ${state.historySelectedDate}` : "";
+      document.getElementById("historySummary").textContent = `${rows.length} ${unitLabel}${activeDateLabel}`;
+      const wrap = document.getElementById("historyCardList");
+
+      if (!rows.length) {
+        wrap.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl px-4 py-8 text-center text-xs text-slate-400">Tidak ada data historis${state.historySelectedDate ? ` pada tanggal ${escapeHtml(state.historySelectedDate)}` : ""}.</div>`;
+        return;
+      }
+
+      if (state.historyType === "AGING") {
+        wrap.innerHTML = rows.map(r => {
+          const dt = getHistoryDateTimeLabel(r);
+          const user = getHistoryUserLabel(r);
+          return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900 font-mono">${escapeHtml(r.pcode || "-")}</div>
+              <div class="text-[11px] font-mono text-slate-500 shrink-0">${escapeHtml(dt || "-")}</div>
+            </div>
+            <div class="text-xs font-bold text-slate-800 uppercase">${escapeHtml(r.pcodename || "-")}</div>
+            <div class="flex items-center justify-between gap-2 pt-0.5 text-xs">
+              <span class="font-semibold text-amber-800">Periode: ${escapeHtml(r.periode || "-")} / ${escapeHtml(r.tahun || "-")}</span>
+              <span class="font-bold text-slate-800 tabular-nums">Qty: ${escapeHtml(r.qty ?? 0)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">Oleh: ${escapeHtml(user)}</div>
+          </div>`;
+        }).join("");
+        return;
+      }
+
+      if (state.historyType === "OPNAME") {
+        wrap.innerHTML = rows.map(r => {
+          const dt = getHistoryDateTimeLabel(r);
+          const user = getHistoryUserLabel(r);
+          const k = r.kartonFisik || "-";
+          const t = r.tengahFisik || "-";
+          const p = r.kecilFisik || "-";
+          const sel = r.selisih || "-";
+          const isNeg = String(sel).trim().startsWith("-");
+          return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900 font-mono">${escapeHtml(r.pcode || "-")}</div>
+              <div class="text-[11px] font-mono text-slate-500 shrink-0">${escapeHtml(dt || "-")}</div>
+            </div>
+            <div class="text-xs font-bold text-slate-800 uppercase">${escapeHtml(r.pcodename || "-")}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] font-mono">
+              <span class="text-slate-700">K:${escapeHtml(k)} / T:${escapeHtml(t)} / P:${escapeHtml(p)}</span>
+              <span class="font-bold ${isNeg ? "text-red-700" : "text-slate-800"}">Selisih: ${escapeHtml(sel)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">Oleh: ${escapeHtml(user)}</div>
+          </div>`;
+        }).join("");
+        return;
+      }
+
+      const isMasuk = state.historyType === "MASUK";
+      const qtyCls = isMasuk ? "text-blue-700" : "text-emerald-700";
+      wrap.innerHTML = rows.map(r => {
+        const dt = getHistoryDateTimeLabel(r);
+        const user = getHistoryUserLabel(r);
+        const tglDok = normalizeDateOnly(r.tglDokumen || r.tanggal || "");
+        return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-extrabold text-slate-900 font-mono">${escapeHtml(r.pcode || "-")} <span class="text-slate-400 mx-1">•</span> <span class="font-sans">${escapeHtml(r.namaDokumen || "")} ${escapeHtml(r.noDokumen || "")}</span></div>
+            <div class="text-[11px] font-mono text-slate-500 shrink-0">${escapeHtml(dt || "-")}</div>
+          </div>
+          <div class="text-xs font-bold text-slate-800 uppercase">${escapeHtml(r.pcodename || "-")}</div>
+          <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-mono">
+            <span class="font-bold ${qtyCls}">KRT:${r.karton ?? 0} / TGH:${r.tengah ?? 0} / PCS:${r.kecil ?? 0}</span>
+            <span class="text-slate-500">Tgl Dok: ${escapeHtml(tglDok || "-")}</span>
+          </div>
+          <div class="text-[11px] text-slate-500">Oleh: ${escapeHtml(user)}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function exportHistoryTxt() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const df = state.historySelectedDate || document.getElementById("historyDateSelect").value || "ALL";
+      const rows = getFilteredHistoryRows();
+      if (!rows.length) return showToast("Tidak ada data historis untuk diexport", true);
+
+      let lines = [];
+      if (state.historyType === "OPNAME") {
+        lines = rows.map(r => [r.pcode, r.pcodename, r.kartonFisik || "", r.tengahFisik || "", r.kecilFisik || "", r.selisih || "", getHistoryUserLabel(r), state.branchName, state.gd, normalizeDateOnly(r.tanggal), getHistoryTimeLabel(r)].join("|"));
+      } else {
+        lines = rows.map(r => [normalizeDateOnly(r.tglDokumen), r.namaDokumen || "", r.noDokumen || "", r.pcode || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0, state.branchName, getHistoryUserLabel(r), normalizeDateOnly(r.tanggal || r.tglInput), getHistoryTimeLabel(r)].join("|"));
+      }
+      downloadBlob(lines.join("\n") + "\n", `HISTORIS_${state.historyType}_${df}.txt`, "text/plain;charset=utf-8");
+    }
+
+    function exportHistoryXls() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const df = state.historySelectedDate || document.getElementById("historyDateSelect").value || "ALL";
+      const rows = getFilteredHistoryRows();
+      if (!rows.length) return showToast("Tidak ada data historis untuk diexport", true);
+
+      if (state.historyType === "AGING") {
+        downloadBlob(buildAgingXlsXml(rows), `HISTORIS_AGING_STOCK_${df}.xls`, "application/vnd.ms-excel;charset=utf-8");
+        return;
+      }
+
+      let wsData = [];
+      if (state.historyType === "OPNAME") {
+        wsData = [["TANGGAL","JAM","USER","PCODE","PCODENAME","KARTON","TENGAH","KECIL","SELISIH"]].concat(
+          rows.map(r => [normalizeDateOnly(r.tanggal), getHistoryTimeLabel(r), getHistoryUserLabel(r), r.pcode || "", r.pcodename || "", r.kartonFisik || "", r.tengahFisik || "", r.kecilFisik || "", r.selisih || ""])
+        );
+      } else {
+        wsData = [["TANGGAL","JAM","USER","TGL DOK","NAMA DOK","NO DOKUMEN","PCODE","PCODENAME","KARTON","TENGAH","PCS"]].concat(
+          rows.map(r => [normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen), getHistoryTimeLabel(r), getHistoryUserLabel(r), normalizeDateOnly(r.tglDokumen), r.namaDokumen || "", r.noDokumen || "", r.pcode || "", r.pcodename || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0])
+        );
+      }
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, `HISTORIS_${state.historyType}`);
+      XLSX.writeFile(wb, `HISTORIS_${state.historyType}_${df}.csv`);
+    }
+
+    function exportHistoryAgingXls() {
+      exportHistoryXls();
+    }
+
+    function downloadBlob(content, filename, mime) {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // BARCODE & MULTI-PCODE SCAN
+    function populatePcodeDatalist() {
+      const stockItems = state.items.filter(i => parseStockNumber(i.stock) > 0);
+      document.getElementById("pcodeOptions").innerHTML = stockItems.map(i => `<option value="${escapeHtml(i.pcode)}">${escapeHtml(i.pcodename)}</option>`).join("");
+    }
+    function onBcPcodeInput() {
+      const val = document.getElementById("bcPcode").value.trim().toLowerCase();
+      const f = state.items.find(i => i.pcode.toLowerCase() === val);
+      document.getElementById("bcPcodename").value = f ? f.pcodename : "";
+    }
+    function resetBarcodeForm() {
+      document.getElementById("bcPcode").value = "";
+      document.getElementById("bcPcodename").value = "";
+      document.getElementById("bcUnitType").value = "karton";
+      document.getElementById("bcCode").value = "";
+    }
+    function openBarcodeModal(preset = "") {
+      populatePcodeDatalist();
+      document.getElementById("bcPcode").value = preset;
+      const searchEl = document.getElementById("bcSearchInput");
+      if (searchEl) searchEl.value = "";
+      onBcPcodeInput();
+      renderBarcodeModalList();
+      document.getElementById("barcodeModal").classList.remove("hidden");
+    }
+    function closeBarcodeModal() { stopBarcodeScanner(); document.getElementById("barcodeModal").classList.add("hidden"); }
+    function editBarcodeRow(pcode) {
+      const r = state.barcodeRows.find(x => String(x.pcode || "").toUpperCase() === String(pcode || "").toUpperCase());
+      if (!r) return;
+      document.getElementById("bcPcode").value = r.pcode || "";
+      document.getElementById("bcPcodename").value = r.pcodename || "";
+      if (!r.pcodename) onBcPcodeInput();
+      if (r.barcodeKarton) {
+        document.getElementById("bcUnitType").value = "karton";
+        document.getElementById("bcCode").value = r.barcodeKarton;
+      } else if (r.barcodeTengah) {
+        document.getElementById("bcUnitType").value = "tengah";
+        document.getElementById("bcCode").value = r.barcodeTengah;
+      } else if (r.barcodePcs) {
+        document.getElementById("bcUnitType").value = "pcs";
+        document.getElementById("bcCode").value = r.barcodePcs;
+      } else {
+        document.getElementById("bcUnitType").value = "karton";
+        document.getElementById("bcCode").value = "";
+      }
+      document.getElementById("bcCode").focus();
+      showToast(`Mode edit barcode: ${r.pcode}`);
+    }
+    async function deleteBarcodeRow(pcode) {
+      if (!confirm(`Hapus barcode untuk PCODE ${pcode}?`)) return;
+      const up = String(pcode || "").trim().toUpperCase();
+      state.barcodeRows = state.barcodeRows.filter(r => String(r.pcode || "").trim().toUpperCase() !== up);
+      document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
+      renderBarcodeModalList();
+      try {
+        const res = await callApi("delete_barcode", { pcode: up });
+        if (res?.status === "ok") {
+          if (res.map) state.barcodeMap = res.map;
+          if (Array.isArray(res.rows)) state.barcodeRows = res.rows;
+          document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
+          renderBarcodeModalList();
+          showToast(`Barcode ${up} dihapus`);
+        } else {
+          showToast(`Barcode ${up} dihapus dari tampilan`);
+        }
+      } catch (_) {
+        showToast(`Barcode ${up} dihapus dari tampilan`);
+      }
+    }
+    function renderBarcodeModalList() {
+      const q = (document.getElementById("bcSearchInput")?.value || "").trim().toLowerCase();
+      const filtered = q
+        ? state.barcodeRows.filter(r =>
+            String(r.pcode || "").toLowerCase().includes(q) ||
+            String(r.pcodename || "").toLowerCase().includes(q) ||
+            String(r.barcodeKarton || "").toLowerCase().includes(q) ||
+            String(r.barcodeTengah || "").toLowerCase().includes(q) ||
+            String(r.barcodePcs || "").toLowerCase().includes(q)
+          )
+        : state.barcodeRows;
+      const tbody = document.getElementById("barcodeList");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Tidak ada data barcode ditemukan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.slice(0, 120).map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-2.5 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.pcode)}</td>
+          <td class="px-2.5 py-2 text-slate-700">${escapeHtml(r.pcodename || "-")}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodeKarton || "-")}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodeTengah || "-")}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodePcs || "-")}</td>
+          <td class="px-2.5 py-2 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="editBarcodeRow('${escapeAttr(r.pcode)}')" class="px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">Edit</button>
+              <button type="button" onclick="deleteBarcodeRow('${escapeAttr(r.pcode)}')" class="px-2 py-1 rounded bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 font-bold">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+    async function saveBarcodeMaster() {
+      const pcode = document.getElementById("bcPcode").value.trim().toUpperCase();
+      const unitType = document.getElementById("bcUnitType").value;
+      const barcode = document.getElementById("bcCode").value.trim();
+      const item = state.items.find(i => i.pcode.toUpperCase() === pcode);
+      if (!pcode || !barcode) return showToast("Pilih PCODE & Barcode", true);
+      const res = await callApi("update_barcode", { pcode, pcodename: item?.pcodename || document.getElementById("bcPcodename").value.trim() || "", unitType, barcode });
+      if (res?.status === "ok") {
+        state.barcodeMap = res.map || {};
+        state.barcodeRows = res.rows || [];
+        document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
+        document.getElementById("bcCode").value = "";
+        renderBarcodeModalList();
+        showToast("Barcode tersimpan");
+      } else {
+        showToast(res?.message || "Gagal menyimpan barcode", true);
+      }
+    }
+
+    function toggleMainScanner() { camSession.main.active ? stopMainScanner() : startCameraScan("main"); }
+    function stopMainScanner() { stopCameraScan("main"); }
+    function toggleBarcodeScanner() { camSession.bc.active ? stopBarcodeScanner() : startCameraScan("bc"); }
+    function stopBarcodeScanner() { stopCameraScan("bc"); }
+
+    function updateFlashUi(mode) {
+      const s = camSession[mode];
+      const lbl = document.getElementById(mode === "main" ? "mainFlashLabel" : "bcFlashLabel");
+      const btn = document.getElementById(mode === "main" ? "mainFlashBtn" : "bcFlashBtn");
+      if (lbl) lbl.textContent = s.flashOn ? "Flash On" : "Flash Off";
+      if (btn) {
+        btn.classList.toggle("bg-amber-500/80", s.flashOn);
+        btn.classList.toggle("bg-white/15", !s.flashOn);
+      }
+    }
+
+    async function toggleCameraFlash(mode) {
+      const s = camSession[mode];
+      if (!s.active || !s.track) return showToast("Kamera belum aktif", true);
+      try {
+        const caps = s.track.getCapabilities ? s.track.getCapabilities() : {};
+        if (!caps.torch) return showToast("Flash/senter tidak didukung di perangkat ini", true);
+        const next = !s.flashOn;
+        await s.track.applyConstraints({ advanced: [{ torch: next }] });
+        s.flashOn = next;
+        updateFlashUi(mode);
+      } catch (_) {
+        showToast("Gagal mengubah status flash", true);
+      }
+    }
+
+    function switchCameraFacing(mode) {
+      const s = camSession[mode];
+      s.facingMode = s.facingMode === "environment" ? "user" : "environment";
+      startCameraScan(mode);
+    }
+
+    function stopCameraScan(mode) {
+      const s = camSession[mode];
+      s.active = false;
+      s.busy = false;
+      s.flashOn = false;
+      updateFlashUi(mode);
+      if (s.timerId) {
+        clearInterval(s.timerId);
+        s.timerId = null;
+      }
+      if (s.zxingControls && typeof s.zxingControls.stop === "function") {
+        try { s.zxingControls.stop(); } catch (_) {}
+        s.zxingControls = null;
+      }
+      if (s.stream) {
+        s.stream.getTracks().forEach(t => t.stop());
+        s.stream = null;
+      }
+      s.track = null;
+      const video = document.getElementById(mode === "main" ? "scannerVideo" : "bcScannerVideo");
+      if (video) video.srcObject = null;
+      document.getElementById(mode === "main" ? "scannerBox" : "bcScannerBox").classList.add("hidden");
+    }
+
+    function onBarcodeDetected(mode, code) {
+      const clean = String(code || "").trim().toLowerCase(); if (!clean) return;
+      stopCameraScan(mode);
+      if (mode === "bc") { document.getElementById("bcCode").value = code.trim(); return showToast(`Barcode: ${code}`); }
+      const matches = [];
+      for (const r of state.barcodeRows) {
+        if ([r.barcodeKarton, r.barcodeTengah, r.barcodePcs].some(b => String(b || "").trim().toLowerCase() === clean)) {
+          const inStock = state.items.find(it => it.pcode.toLowerCase() === String(r.pcode || "").toLowerCase() && parseStockNumber(it.stock) > 0);
+          if (inStock && !matches.some(m => m.pcode === inStock.pcode)) matches.push(inStock);
+        }
+      }
+      if (matches.length === 1) openReviewView(matches[0].pcode);
+      else if (matches.length > 1) {
+        document.getElementById("scanPickTitle").textContent = `Ditemukan ${matches.length} PCODE berstok untuk barcode ${code}:`;
+        document.getElementById("scanPickList").innerHTML = matches.map(m => `<button type="button" onclick="document.getElementById('scanPickBox').classList.add('hidden');openReviewView('${escapeAttr(m.pcode)}')" class="px-3 py-1.5 rounded bg-white border border-amber-400 font-bold text-slate-800">${escapeHtml(m.pcode)} - ${escapeHtml(m.pcodename)}</button>`).join("");
+        document.getElementById("scanPickBox").classList.remove("hidden");
+      } else {
+        document.getElementById("searchBar").classList.remove("hidden"); document.getElementById("searchInput").value = code; renderItemList();
+        showToast("Barcode tidak ada di daftar stok aktif", true);
+      }
+    }
+
+    async function startCameraScan(mode) {
+      stopCameraScan(mode);
+      const s = camSession[mode];
+      const statusEl = document.getElementById(mode === "main" ? "mainScannerStatus" : "bcScannerStatus");
+      document.getElementById(mode === "main" ? "scannerBox" : "bcScannerBox").classList.remove("hidden");
+      const video = document.getElementById(mode === "main" ? "scannerVideo" : "bcScannerVideo");
+      if (statusEl) statusEl.textContent = "Membuka kamera...";
+
+      const constraints = {
+        video: {
+          facingMode: { ideal: s.facingMode || "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          focusMode: "continuous"
+        },
+        audio: false
+      };
+
+      if ("BarcodeDetector" in window) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          s.stream = stream;
+          s.track = stream.getVideoTracks()[0] || null;
+          s.active = true;
+          video.srcObject = stream;
+          await video.play();
+
+          const detector = new BarcodeDetector({
+            formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "itf", "qr_code"]
+          });
+          if (statusEl) statusEl.textContent = "Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)";
+
+          s.timerId = setInterval(async () => {
+            if (!s.active || s.busy || video.readyState < 2) return;
+            s.busy = true;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes[0] && codes[0].rawValue) {
+                onBarcodeDetected(mode, codes[0].rawValue);
+              }
+            } catch (_) {}
+            finally {
+              s.busy = false;
+            }
+          }, 120);
+          return;
+        } catch (err) {
+          console.warn("BarcodeDetector gagal, mencoba ZXing:", err);
+        }
+      }
+
+      const reader = getZxingReader();
+      if (reader) {
+        try {
+          s.active = true;
+          if (statusEl) statusEl.textContent = "Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)";
+          const controls = await reader.decodeFromConstraints(constraints, video, (result, err) => {
+            if (!s.active) return;
+            if (result && typeof result.getText === "function") {
+              const txt = String(result.getText() || "").trim();
+              if (txt) onBarcodeDetected(mode, txt);
+            }
+          });
+          if (!s.active) {
+            if (controls && typeof controls.stop === "function") controls.stop();
+            return;
+          }
+          s.zxingControls = controls;
+          if (video.srcObject && typeof video.srcObject.getVideoTracks === "function") {
+            s.stream = video.srcObject;
+            s.track = video.srcObject.getVideoTracks()[0] || null;
+          }
+          return;
+        } catch (err) {
+          console.warn("ZXing gagal:", err);
+        }
+      }
+
+      if (statusEl) statusEl.textContent = "Kamera tidak tersedia. Gunakan tombol Foto.";
+      showToast("Kamera gagal dibuka, pastikan izin kamera aktif atau gunakan tombol Foto", true);
+    }
+
+    async function scanFromPhotoFile(ev, mode) {
+      const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      const url = URL.createObjectURL(f);
+      try {
+        const img = new Image(); img.src = url;
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        if ("BarcodeDetector" in window) {
+          try {
+            const codes = await new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","qr_code"] }).detect(img);
+            if (codes?.[0]?.rawValue) return onBarcodeDetected(mode, codes[0].rawValue);
+          } catch (_) {}
+        }
+        const reader = getZxingReader();
+        if (reader) {
+          try {
+            const res = await reader.decodeFromImageElement(img);
+            if (res && typeof res.getText === "function" && res.getText().trim()) {
+              return onBarcodeDetected(mode, res.getText().trim());
+            }
+          } catch (_) {}
+        }
+        showToast("Barcode tidak terbaca dari foto", true);
+      } catch (_) {
+        showToast("Gagal membaca file foto", true);
+      } finally { URL.revokeObjectURL(url); }
+    }
+
+    async function handleEdiFileUpload(ev) {
+      const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      if (!canUploadEdi()) return showToast("Akses ditolak: Helper & Checker Gudang tidak dapat mengupload EDI.", true);
+      const res = await callApi("upload_edi", { csvContent: await f.text(), subdistNm: state.branchName, gd: state.gd });
+      if (res?.status === "error") return showToast(res.message, true);
+      state.items = res.items || []; populateDivisionFilter(res.divisions || []); renderItemList(); showToast("EDI terupload");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderEliteLogoSvg("loginLogoWrap"); renderEliteLogoSvg("drawerLogoWrap"); applyButtonIcons(); applyRoleAndWhVisibility();
+      callApi("auth_bootstrap", {}).then(d => { if (Array.isArray(d?.branches)) setBranchList(d.branches); }).catch(() => {});
+      const sess = loadValidSession();
+      if (sess?.user?.nik) {
+        state.user = { ...sess.user, jabatan: normalizeRole(sess.user.jabatan) };
+        state.branchName = sess.branchName || sess.user.cabang || ""; state.gd = sess.gd || "";
+        if (state.gd) enterApp(); else { document.getElementById("loginScreen").classList.add("hidden"); openGdSelectModal(); }
+      }
+    });
+  </script>
+</body>
+</html>
