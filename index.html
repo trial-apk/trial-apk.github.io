@@ -186,6 +186,18 @@
         <button type="button" onclick="syncFromServer(true)" class="p-1.5 rounded hover:bg-white/15">↻</button>
       </header>
 
+      <!-- BANNER MODE HISTORI OPNAME (READ ONLY) -->
+      <div id="historyModeBanner" class="hidden px-3 py-2 bg-amber-100 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[10px] font-extrabold shrink-0">MODE HISTORI</span>
+          <span class="font-bold truncate">Menampilkan data tanggal: <span id="historyModeDateLabel" class="font-mono underline"></span> (Read-Only)</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openOpnameHistoryDateModal()" class="px-2.5 py-1 rounded bg-white border border-amber-400 text-amber-900 font-bold hover:bg-amber-50">Ganti Tanggal</button>
+          <button type="button" onclick="backToTodayOpname()" class="px-2.5 py-1 rounded bg-[#e52b27] text-white font-bold hover:bg-red-700">Kembali Hari Ini</button>
+        </div>
+      </div>
+
       <div class="px-3 py-1.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500 bg-white">
         <div class="flex items-center gap-1.5 min-w-0 flex-1">
           <span id="statusDot" class="w-2 h-2 rounded-full bg-[#12a150] shrink-0"></span>
@@ -264,7 +276,10 @@
           <div class="text-[11px] font-extrabold text-amber-900">AGING STOCK</div>
           <div id="revAgingList" class="space-y-1 text-xs"></div>
         </div>
-        <div class="flex justify-end"><button type="button" onclick="openEditView(state.reviewPcode)" class="px-6 py-2.5 rounded-md bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold">Edit</button></div>
+        <div class="flex justify-end items-center gap-2">
+          <span id="revReadOnlyHint" class="hidden text-xs font-bold text-amber-800">Mode histori (tidak bisa edit)</span>
+          <button type="button" id="btnRevEdit" onclick="openEditView(state.reviewPcode)" class="px-6 py-2.5 rounded-md bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">Edit</button>
+        </div>
       </div>
 
       <!-- EDIT VIEW -->
@@ -343,7 +358,8 @@
       <button type="button" onclick="closeDrawer(); openBarcodeModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuBarcodeSvg"></span><span>UPDATE BARCODE</span></button>
       <label id="drawerUploadEdiLabel" class="flex items-center gap-2.5 w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-semibold cursor-pointer"><span id="menuUploadSvg"></span><span>UPLOAD EDI STOCK</span><input type="file" accept=".txt,.csv" class="hidden" onchange="handleEdiFileUpload(event)" /></label>
       <button type="button" id="menuDownloadData" onclick="closeDrawer(); openDownloadMenuModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuDownloadSvg"></span><span>DOWNLOAD DATA</span></button>
-      <button type="button" id="menuHistoris" onclick="closeDrawer(); openHistoryPickerModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-900 font-bold"><span id="menuHistorisSvg"></span><span>HISTORIS</span></button>
+      <button type="button" id="menuHistoriOpname" onclick="closeDrawer(); openOpnameHistoryDateModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-indigo-50 text-indigo-900 font-bold"><span id="menuHistoriOpnameSvg"></span><span>HISTORI OPNAME</span></button>
+      <button type="button" id="menuHistoris" onclick="closeDrawer(); openHistoryPickerModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-900 font-bold"><span id="menuHistorisSvg"></span><span>EKSTRAK HISTORIS</span></button>
     </nav>
     <div class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
       <span id="drawerUserInfo" class="truncate">-</span>
@@ -354,6 +370,7 @@
   <!-- FULLSCREEN SCANNER (UTAMA) -->
   <div id="scannerBox" class="hidden fixed inset-0 z-[70] bg-black overflow-hidden">
     <video id="scannerVideo" class="absolute inset-0 w-full h-full object-cover" playsinline webkit-playsinline muted autoplay></video>
+    <!-- Header Overlay -->
     <div class="absolute top-0 inset-x-0 z-20 flex items-center justify-between p-4 pt-6 bg-gradient-to-b from-black/70 via-black/30 to-transparent">
       <div class="bg-black/45 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10">
         <div class="text-white text-sm font-bold leading-tight">Scan Barcode Produk</div>
@@ -363,6 +380,7 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
     </div>
+    <!-- Viewfinder -->
     <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none px-6">
       <div class="relative w-full max-w-[300px] h-[180px] rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]">
         <div class="absolute -top-0.5 -left-0.5 w-8 h-8 border-t-4 border-l-4 border-red-500 rounded-tl-xl"></div>
@@ -372,6 +390,7 @@
         <div class="scan-laser-line"></div>
       </div>
     </div>
+    <!-- Footer Controls -->
     <div class="absolute bottom-0 inset-x-0 z-20 p-4 pb-8 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex flex-col items-center gap-4">
       <p id="mainScannerStatus" class="text-white text-center text-xs sm:text-sm font-medium px-4 drop-shadow">Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)</p>
       <div class="flex items-center justify-center gap-2.5 w-full max-w-sm">
@@ -443,15 +462,15 @@
       <div class="p-3 space-y-2 text-xs">
         <button type="button" onclick="closeDownloadMenuModal(); exportAgingXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-amber-200 hover:bg-amber-50">
           <div id="dlAgingIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-amber-900">DOWNLOAD AGING STOCK</div><div class="text-slate-500">EXPORT DATA AGING STOCK HARI INI (.XLS)</div></div>
+          <div><div class="font-extrabold text-amber-900">DOWNLOAD AGING STOCK</div><div class="text-slate-500">EXPORT DATA AGING STOCK (.XLS)</div></div>
         </button>
         <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('KELUAR');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-emerald-200 hover:bg-emerald-50">
           <div id="dlKeluarIcon" class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-emerald-900">DOWNLOAD DOKUMEN KELUAR</div><div class="text-slate-500">EXPORT DOKUMEN KELUAR HARI INI (.TXT)</div></div>
+          <div><div class="font-extrabold text-emerald-900">DOWNLOAD DOKUMEN KELUAR</div><div class="text-slate-500">EXPORT DOKUMEN KELUAR (.TXT)</div></div>
         </button>
         <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('MASUK');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-blue-200 hover:bg-blue-50">
           <div id="dlMasukIcon" class="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-blue-900">DOWNLOAD DOKUMEN MASUK</div><div class="text-slate-500">EXPORT DOKUMEN MASUK HARI INI (.TXT)</div></div>
+          <div><div class="font-extrabold text-blue-900">DOWNLOAD DOKUMEN MASUK</div><div class="text-slate-500">EXPORT DOKUMEN MASUK (.TXT)</div></div>
         </button>
         <button type="button" id="btnDownloadHasilOpname" onclick="closeDownloadMenuModal(); exportHasilTxt();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-red-200 hover:bg-red-50">
           <div id="dlHasilIcon" class="w-9 h-9 rounded-lg bg-red-100 text-red-800 flex items-center justify-center shrink-0"></div>
@@ -459,7 +478,7 @@
         </button>
         <button type="button" id="btnDownloadGabungan" onclick="closeDownloadMenuModal(); exportGabunganXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-slate-300 hover:bg-slate-50">
           <div id="dlGabunganIcon" class="w-9 h-9 rounded-lg bg-slate-200 text-slate-900 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-slate-900">DOWNLOAD LSO</div><div class="text-slate-500">REKAP HARI INI: LSO + HASIL OPNAME + DOK. MASUK + DOK. KELUAR + AGING STOCK (.XLS)</div></div>
+          <div><div class="font-extrabold text-slate-900">DOWNLOAD LSO</div><div class="text-slate-500">REKAP: LSO + HASIL OPNAME + DOK. MASUK + DOK. KELUAR + AGING STOCK (.XLS)</div></div>
         </button>
         <button type="button" id="btnDownloadKksoPdf" onclick="closeDownloadMenuModal(); exportKksoPdf();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-rose-200 hover:bg-rose-50">
           <div id="dlKksoIcon" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center shrink-0"></div>
@@ -469,32 +488,62 @@
     </div>
   </div>
 
-  <!-- MODAL PILIH HISTORIS -->
+  <!-- MODAL PILIH TANGGAL HISTORI OPNAME (FITUR BARU) -->
+  <div id="opnameHistoryDateModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-indigo-700 text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold">HISTORI OPNAME</h3>
+          <p class="text-[11px] text-indigo-100">Pilih tanggal untuk memuat data lengkap (Read-Only)</p>
+        </div>
+        <button type="button" onclick="closeOpnameHistoryDateModal()" class="text-white font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="space-y-1.5">
+          <label for="opnameHistoryDateInput" class="block font-bold text-slate-700">Pilih Tanggal Manual:</label>
+          <div class="flex items-center gap-2">
+            <input id="opnameHistoryDateInput" type="date" class="flex-1 px-3 py-2 rounded border border-slate-300 bg-white font-mono text-sm focus:outline-none focus:border-indigo-600" />
+            <button type="button" onclick="applySelectedOpnameHistoryDate()" class="px-4 py-2 rounded bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold shrink-0">Muat</button>
+          </div>
+        </div>
+        <div class="space-y-1.5 pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700">Daftar Tanggal Tersedia:</span>
+            <span id="opnameHistoryDateCount" class="text-[11px] text-slate-500">0 tanggal</span>
+          </div>
+          <div id="opnameHistoryDateList" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+        </div>
+        <div class="flex justify-between gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="backToTodayOpname()" class="px-3 py-2 rounded border border-slate-300 text-slate-700 font-bold hover:bg-slate-50">Kembali Hari Ini</button>
+          <button type="button" onclick="closeOpnameHistoryDateModal()" class="px-3 py-2 rounded bg-slate-900 text-white font-bold hover:bg-slate-800">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PILIH EKSTRAK HISTORIS -->
   <div id="historyPickerModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden">
       <div class="bg-amber-700 text-white px-4 py-3 flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-extrabold">PILIH HISTORIS</h3>
-          <p class="text-[11px] text-amber-100">KHUSUS OTORISASI: BOM, AOM, AOS, KEPALA GUDANG</p>
-        </div>
+        <div><h3 class="text-sm font-extrabold">PILIH EKSTRAK HISTORIS</h3><p class="text-[11px] text-amber-100">PILIH DATA EKSTRAK HISTORIS YANG INGIN DILIHAT</p></div>
         <button type="button" onclick="closeHistoryPickerModal()" class="text-white font-bold">✕</button>
       </div>
       <div class="p-3 space-y-2 text-xs">
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('OPNAME');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-slate-50">
           <div id="histOpnameIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold">HISTORIS OPNAME</div><div class="text-slate-500">RIWAYAT HASIL INPUT HITUNG FISIK (PILIH TANGGAL)</div></div>
+          <div><div class="font-extrabold">EKSTRAK HISTORIS OPNAME</div><div class="text-slate-500">RIWAYAT HASIL INPUT HITUNG FISIK</div></div>
         </button>
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('MASUK');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-blue-50">
           <div id="histMasukIcon" class="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-blue-900">HISTORIS DOKUMEN MASUK</div><div class="text-slate-500">RIWAYAT DOKUMEN MASUK (WH01)</div></div>
+          <div><div class="font-extrabold text-blue-900">EKSTRAK HISTORIS DOKUMEN MASUK</div><div class="text-slate-500">RIWAYAT DOKUMEN MASUK (WH01)</div></div>
         </button>
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('KELUAR');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-emerald-50">
           <div id="histKeluarIcon" class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-emerald-900">HISTORIS DOKUMEN KELUAR</div><div class="text-slate-500">RIWAYAT DOKUMEN KELUAR (WH01)</div></div>
+          <div><div class="font-extrabold text-emerald-900">EKSTRAK HISTORIS DOKUMEN KELUAR</div><div class="text-slate-500">RIWAYAT DOKUMEN KELUAR (WH01)</div></div>
         </button>
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('AGING');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-amber-50">
           <div id="histAgingIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-amber-900">HISTORIS AGING STOCK</div><div class="text-slate-500">RIWAYAT INPUT AGING STOCK &amp; EXPORT XLS</div></div>
+          <div><div class="font-extrabold text-amber-900">EKSTRAK HISTORIS AGING STOCK</div><div class="text-slate-500">RIWAYAT INPUT AGING STOCK &amp; EXPORT XLS</div></div>
         </button>
       </div>
     </div>
@@ -561,12 +610,12 @@
     </div>
   </div>
 
-  <!-- MODAL HISTORIS (WITH DATE PICKER & AUTHORIZATION) -->
+  <!-- MODAL EKSTRAK HISTORIS -->
   <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-2 sm:p-3">
     <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
       <div id="historyModalHeader" class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <h3 id="historyModalTitle" class="text-sm font-extrabold truncate">HISTORIS</h3>
+          <h3 id="historyModalTitle" class="text-sm font-extrabold truncate">EKSTRAK HISTORIS</h3>
           <p id="historyModalSubtitle" class="text-[11px] text-white/85 truncate">Acuan tanggal input</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -577,24 +626,12 @@
         </div>
       </div>
 
-      <div class="p-3.5 space-y-2.5 bg-white border-b border-slate-200 text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <!-- Input Pilih Tanggal Kalender -->
-          <div class="relative border border-slate-300 rounded-lg px-3 pt-1.5 pb-1.5 bg-white">
-            <label for="historyDatePicker" class="block text-[10px] font-semibold text-slate-500 -mt-3 mb-0.5 bg-white px-1 w-fit">Pilih Tanggal</label>
-            <div class="flex items-center gap-1">
-              <input id="historyDatePicker" type="date" onchange="onHistoryDatePickerChange()" class="w-full bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none" />
-              <button type="button" onclick="clearHistoryDateFilter()" title="Semua Tanggal" class="text-[10px] font-bold text-slate-500 hover:text-[#e52b27] px-1">Reset</button>
-            </div>
-          </div>
-
-          <!-- Dropdown Tanggal Tersedia -->
-          <div class="relative border border-slate-300 rounded-lg px-3 pt-1.5 pb-1.5 bg-white">
-            <label for="historyDateSelect" class="block text-[10px] font-semibold text-slate-500 -mt-3 mb-0.5 bg-white px-1 w-fit">Daftar Tanggal Input</label>
-            <select id="historyDateSelect" onchange="onHistoryDateSelectChange()" class="w-full bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none">
-              <option value="">Semua Tanggal Input</option>
-            </select>
-          </div>
+      <div class="p-3.5 space-y-3 bg-white border-b border-slate-200 text-xs">
+        <div class="relative border border-slate-300 rounded-lg px-3 pt-1.5 pb-2 bg-white">
+          <label for="historyDateSelect" class="block text-[10px] font-semibold text-slate-500 -mt-3 mb-0.5 bg-white px-1 w-fit">Filter Tanggal Input</label>
+          <select id="historyDateSelect" onchange="renderHistoryView()" class="w-full bg-transparent text-sm text-slate-800 focus:outline-none">
+            <option value="">Semua Tanggal Input</option>
+          </select>
         </div>
 
         <div class="relative flex items-center border border-slate-300 rounded-lg px-3 py-2 bg-white">
@@ -644,6 +681,7 @@
         </div>
       </div>
 
+      <!-- SEARCH BARCODE YANG SUDAH ADA -->
       <div class="flex items-center gap-2 pt-2 border-t shrink-0">
         <div class="relative flex-1">
           <input id="bcSearchInput" type="text" placeholder="Cari PCODE, nama barang, atau kode barcode..." oninput="renderBarcodeModalList()" class="w-full pl-8 pr-3 py-1.5 border rounded bg-slate-50 focus:bg-white focus:outline-none focus:border-[#e52b27] text-xs" />
@@ -652,6 +690,7 @@
         <button type="button" onclick="renderBarcodeModalList()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold shrink-0">Cari</button>
       </div>
 
+      <!-- TABEL DAFTAR BARCODE -->
       <div class="flex-1 min-h-[160px] max-h-64 overflow-auto border rounded-lg">
         <table class="w-full text-left text-[11px] tabular-nums">
           <thead class="bg-slate-100 border-b sticky top-0 text-slate-700">
@@ -764,6 +803,7 @@
         upload:    `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 16V4m0 0l-4 4m4-4l4 4"/></svg>`,
         download:  `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>`,
         history:   `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5M12 7v5l3 2"/></svg>`,
+        calendar:  `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 2v4M8 2v4M3 10h18"/></svg>`,
         pdf:       `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm7 0v5h5M9 14h6M9 18h4"/></svg>`
       };
       return icons[name] || "";
@@ -773,7 +813,8 @@
       const map = [
         ["menuHitungsSvg", "clipboard"], ["menuGdSvg", "building"], ["menuDocMasukSvg", "docIn"],
         ["menuDocKeluarSvg", "docOut"], ["menuAgingSvg", "clock"], ["menuBarcodeSvg", "barcode"],
-        ["menuUploadSvg", "upload"], ["menuDownloadSvg", "download"], ["menuHistorisSvg", "history"],
+        ["menuUploadSvg", "upload"], ["menuDownloadSvg", "download"], ["menuHistoriOpnameSvg", "calendar"],
+        ["menuHistorisSvg", "history"],
         ["dlAgingIcon", "clock"], ["dlKeluarIcon", "docOut"], ["dlMasukIcon", "docIn"],
         ["dlHasilIcon", "clipboard"], ["dlGabunganIcon", "download"], ["dlKksoIcon", "pdf"],
         ["histOpnameIcon", "history"], ["histMasukIcon", "docIn"], ["histKeluarIcon", "docOut"], ["histAgingIcon", "clock"]
@@ -783,7 +824,8 @@
 
     const state = {
       user: { nik: "", nama: "", jabatan: "", cabang: "" },
-      activeDate: "", historyDates: [], historyRows: [], historyType: "OPNAME", historySelectedDate: "",
+      activeDate: "", selectedHistoryDate: "", isHistoryView: false,
+      historyDates: [], historyRows: [], historyType: "OPNAME",
       branches: [], warehouses: [], branchName: "", gd: "", hasilFileName: "",
       items: [], filteredItems: [], agingRows: [], agingHistoryRows: [],
       docMasukRows: [], docKeluarRows: [], docHistoryMasukRows: [], docHistoryKeluarRows: [],
@@ -816,20 +858,23 @@
       if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
       return s.slice(0, 10);
     }
+    function isHistoryReadOnly() {
+      return Boolean(state.isHistoryView && state.selectedHistoryDate && state.selectedHistoryDate !== todayStr());
+    }
     function isToday(val) {
-      const ref = normalizeDateOnly(state.activeDate) || todayStr();
+      const ref = normalizeDateOnly(state.selectedHistoryDate || state.activeDate) || todayStr();
       const s = normalizeDateOnly(val);
+      if (isHistoryReadOnly()) return s === ref;
       return !s || s === ref || s === todayStr();
     }
     function isWh01Active() { return String(state.gd || "").trim().toUpperCase().replace(/[\s_-]+/g, "") === "WH01"; }
     function normalizeRole(role) { return String(role || "").trim().toUpperCase(); }
     function hasPrivilegedAccess() { return PRIVILEGED_ROLES.has(normalizeRole(state.user?.jabatan)); }
     function isRestrictedOperatorRole() { return RESTRICTED_OPERATOR_ROLES.has(normalizeRole(state.user?.jabatan)); }
-    function canViewHistory() { return hasPrivilegedAccess() && !isRestrictedOperatorRole(); }
-    function canUploadEdi() { return hasPrivilegedAccess() && !isRestrictedOperatorRole(); }
+    function canUploadEdi() { return hasPrivilegedAccess() && !isRestrictedOperatorRole() && !isHistoryReadOnly(); }
     function canDownloadData() { return hasPrivilegedAccess() && !isRestrictedOperatorRole(); }
     function canDownloadHasilOpname() { return canDownloadData(); }
-    function canManageDocs() { return isWh01Active() && hasPrivilegedAccess(); }
+    function canManageDocs() { return isWh01Active() && hasPrivilegedAccess() && !isHistoryReadOnly(); }
 
     function toggleMoreMenu() { document.getElementById("moreMenuDropdown")?.classList.toggle("hidden"); }
     function openServerModal() { document.getElementById("serverUrlInput").value = getApiUrl(); document.getElementById("serverModal").classList.remove("hidden"); }
@@ -844,17 +889,28 @@
     }
 
     function applyRoleAndWhVisibility() {
+      const isReadOnly = isHistoryReadOnly();
       const allowAging = isWh01Active(), allowDocs = canManageDocs(), allowPriv = hasPrivilegedAccess();
-      const allowHistory = canViewHistory();
       const allowUpload = canUploadEdi(), allowDownload = canDownloadData();
 
-      document.getElementById("btnToggleEditAging")?.classList.toggle("hidden", !allowAging);
+      document.getElementById("historyModeBanner")?.classList.toggle("hidden", !isReadOnly);
+      if (isReadOnly) {
+        const lbl = document.getElementById("historyModeDateLabel");
+        if (lbl) lbl.textContent = state.selectedHistoryDate;
+      }
+
+      document.getElementById("btnToggleEditAging")?.classList.toggle("hidden", !allowAging || isReadOnly);
       document.getElementById("menuAgingStock")?.classList.toggle("hidden", !allowAging);
       document.getElementById("menuDocMasuk")?.classList.toggle("hidden", !allowDocs);
       document.getElementById("menuDocKeluar")?.classList.toggle("hidden", !allowDocs);
       document.getElementById("btnRevAddDocMasuk")?.classList.toggle("hidden", !allowDocs);
       document.getElementById("btnRevAddDocKeluar")?.classList.toggle("hidden", !allowDocs);
-      document.getElementById("menuHistoris")?.classList.toggle("hidden", !allowHistory);
+      document.getElementById("menuHistoriOpname")?.classList.toggle("hidden", !allowPriv);
+      document.getElementById("menuHistoris")?.classList.toggle("hidden", !allowPriv);
+
+      const btnRevEdit = document.getElementById("btnRevEdit");
+      if (btnRevEdit) btnRevEdit.disabled = isReadOnly;
+      document.getElementById("revReadOnlyHint")?.classList.toggle("hidden", !isReadOnly);
 
       document.getElementById("headerUploadEdiLabel")?.classList.toggle("hidden", !allowUpload);
       document.getElementById("drawerUploadEdiLabel")?.classList.toggle("hidden", !allowUpload);
@@ -868,10 +924,6 @@
       document.getElementById("btnExportAgingXls")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnExportHistory")?.classList.toggle("hidden", !allowDownload);
       if (!allowDownload) closeDownloadMenuModal();
-      if (!allowHistory) {
-        closeHistoryPickerModal();
-        closeHistoryModal();
-      }
 
       const fs = document.getElementById("filterStatusSelect");
       if (fs) {
@@ -886,12 +938,14 @@
       return `${DOC_STORAGE_PREFIX}${b}_${type}`;
     }
     function loadLocalDocs() {
+      if (isHistoryReadOnly()) return;
       try {
         state.docMasukRows = JSON.parse(localStorage.getItem(getDocStorageKey("MASUK")) || "[]") || [];
         state.docKeluarRows = JSON.parse(localStorage.getItem(getDocStorageKey("KELUAR")) || "[]") || [];
       } catch (_) {}
     }
     function saveLocalDocs() {
+      if (isHistoryReadOnly()) return;
       try {
         localStorage.setItem(getDocStorageKey("MASUK"), JSON.stringify(state.docMasukRows || []));
         localStorage.setItem(getDocStorageKey("KELUAR"), JSON.stringify(state.docKeluarRows || []));
@@ -1007,8 +1061,8 @@
         u.searchParams.set("action", action);
         if (payload.subdistNm) u.searchParams.set("subdistNm", payload.subdistNm);
         if (payload.tanggal) u.searchParams.set("tanggal", payload.tanggal);
-        if (payload.type) u.searchParams.set("type", payload.type);
         if (payload.gd || state.gd) u.searchParams.set("gd", payload.gd || state.gd);
+        if (payload.type) u.searchParams.set("type", payload.type);
         if (state.user.jabatan) u.searchParams.set("jabatan", state.user.jabatan);
         const resp = await fetch(u.toString(), { cache: "no-store" });
         const text = await resp.text();
@@ -1037,6 +1091,7 @@
         const u = res.user || {};
         state.user = { nik: u.nik || nik, nama: u.nama || nik, jabatan: normalizeRole(u.jabatan), cabang: String(u.cabang || "").toUpperCase() };
         state.branchName = state.user.cabang; state.gd = ""; state.pendingGd = "";
+        state.isHistoryView = false; state.selectedHistoryDate = "";
         saveSession(state.user, state.branchName, "");
         if (Array.isArray(res.branches)) setBranchList(res.branches);
         state.warehouses = Array.isArray(res.warehouses) ? res.warehouses : [];
@@ -1073,7 +1128,7 @@
       setAuthFeedback(`EDI terupload (${res.branchName || ""}).`, false);
     }
 
-    function logoutUser() { clearSession(); state.user = { nik: "", nama: "", jabatan: "", cabang: "" }; document.getElementById("gdSelectModal").classList.add("hidden"); document.getElementById("appShell").classList.add("hidden"); document.getElementById("loginScreen").classList.remove("hidden"); }
+    function logoutUser() { clearSession(); state.user = { nik: "", nama: "", jabatan: "", cabang: "" }; state.isHistoryView = false; state.selectedHistoryDate = ""; document.getElementById("gdSelectModal").classList.add("hidden"); document.getElementById("appShell").classList.add("hidden"); document.getElementById("loginScreen").classList.remove("hidden"); }
     function enterApp() { loadLocalDocs(); applyRoleAndWhVisibility(); document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appShell").classList.remove("hidden"); syncFromServer(false); }
 
     async function openGdSelectModal() {
@@ -1092,10 +1147,17 @@
       if (!state.pendingGd) state.pendingGd = state.warehouses[0].gd;
       wrap.innerHTML = state.warehouses.map(w => `<button type="button" onclick="state.pendingGd='${escapeAttr(w.gd)}';renderGdModalOptions(state.warehouses)" class="w-full px-3.5 py-2.5 rounded-md border text-left flex justify-between ${w.gd === state.pendingGd ? "border-[#e52b27] bg-red-50 text-[#b91c1c]" : "border-slate-200"}"><div><div class="text-sm font-extrabold">${escapeHtml(w.gd)}</div><div class="text-[11px] text-slate-500">HASIL OPNAME - ${escapeHtml(w.gd)}.txt</div></div><div class="text-xs font-bold">${w.itemCount || 0} SKU</div></button>`).join("");
     }
-    function confirmGdSelection() { state.gd = state.pendingGd || state.warehouses[0]?.gd || ""; saveSession(state.user, state.branchName, state.gd); document.getElementById("gdSelectModal").classList.add("hidden"); enterApp(); }
+    function confirmGdSelection() {
+      state.gd = state.pendingGd || state.warehouses[0]?.gd || "";
+      state.isHistoryView = false;
+      state.selectedHistoryDate = "";
+      saveSession(state.user, state.branchName, state.gd);
+      document.getElementById("gdSelectModal").classList.add("hidden");
+      enterApp();
+    }
     async function handleGdModalEdiUpload(ev) {
       const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
-      if (!canUploadEdi()) return showToast("Akses ditolak: Helper & Checker Gudang tidak dapat upload EDI.", true);
+      if (!canUploadEdi()) return showToast("Akses ditolak: Tidak dapat upload EDI.", true);
       const r = await callApi("upload_edi", { csvContent: await f.text(), subdistNm: state.branchName, gd: state.pendingGd });
       if (r?.status === "error") return showToast(r.message, true);
       if (Array.isArray(r?.warehouses)) renderGdModalOptions(r.warehouses);
@@ -1111,23 +1173,80 @@
       document.getElementById("downloadMenuModal").classList.remove("hidden");
     }
     function closeDownloadMenuModal() { document.getElementById("downloadMenuModal").classList.add("hidden"); }
-    function openHistoryPickerModal() {
-      if (!canViewHistory()) return showToast("Akses ditolak: Histori hanya untuk BOM, AOM, AOS, dan Kepala Gudang.", true);
-      document.getElementById("historyPickerModal").classList.remove("hidden");
-    }
+    function openHistoryPickerModal() { if (!hasPrivilegedAccess()) return showToast("Akses ditolak", true); document.getElementById("historyPickerModal").classList.remove("hidden"); }
     function closeHistoryPickerModal() { document.getElementById("historyPickerModal").classList.add("hidden"); }
 
-    async function syncFromServer(showMsg = false) {
+    // === FITUR BARU: HISTORI OPNAME (PILIH TANGGAL & READ-ONLY) ===
+    function openOpnameHistoryDateModal() {
+      if (!hasPrivilegedAccess()) return showToast("Akses ditolak: Hanya BOM/AOM/AOS/Kepala Gudang yang bisa melihat histori opname.", true);
+      const inputEl = document.getElementById("opnameHistoryDateInput");
+      if (inputEl) inputEl.value = state.selectedHistoryDate || todayStr();
+      renderOpnameHistoryDateList();
+      document.getElementById("opnameHistoryDateModal").classList.remove("hidden");
+    }
+    function closeOpnameHistoryDateModal() {
+      document.getElementById("opnameHistoryDateModal").classList.add("hidden");
+    }
+    function renderOpnameHistoryDateList() {
+      const wrap = document.getElementById("opnameHistoryDateList");
+      const countEl = document.getElementById("opnameHistoryDateCount");
+      const dates = Array.from(new Set((state.historyDates || []).map(normalizeDateOnly).filter(Boolean))).sort().reverse();
+      if (countEl) countEl.textContent = `${dates.length} tanggal`;
+      if (!dates.length) {
+        wrap.innerHTML = `<div class="p-3 rounded border border-slate-200 bg-slate-50 text-center text-slate-400">Belum ada daftar tanggal tersimpan dari server. Gunakan pilih tanggal manual di atas.</div>`;
+        return;
+      }
+      wrap.innerHTML = dates.map(d => {
+        const isCurrent = state.isHistoryView && state.selectedHistoryDate === d;
+        const isTodayDate = d === todayStr();
+        return `<button type="button" onclick="selectOpnameHistoryDate('${escapeAttr(d)}')" class="w-full px-3 py-2 rounded border text-left flex items-center justify-between ${isCurrent ? "border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold" : "border-slate-200 hover:bg-slate-50 font-semibold"}">
+          <span class="font-mono">${escapeHtml(d)}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded ${isTodayDate ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}">${isTodayDate ? "Hari Ini" : "Histori"}</span>
+        </button>`;
+      }).join("");
+    }
+    function applySelectedOpnameHistoryDate() {
+      const val = normalizeDateOnly(document.getElementById("opnameHistoryDateInput").value);
+      if (!val) return showToast("Pilih tanggal terlebih dahulu", true);
+      selectOpnameHistoryDate(val);
+    }
+    async function selectOpnameHistoryDate(dateStr) {
+      if (!hasPrivilegedAccess()) return showToast("Akses ditolak", true);
+      const norm = normalizeDateOnly(dateStr);
+      if (!norm) return;
+      closeOpnameHistoryDateModal();
+      if (norm === todayStr()) {
+        await backToTodayOpname();
+        return;
+      }
+      state.isHistoryView = true;
+      state.selectedHistoryDate = norm;
+      goToDashboard();
+      await syncFromServer(true, norm);
+    }
+    async function backToTodayOpname() {
+      closeOpnameHistoryDateModal();
+      state.isHistoryView = false;
+      state.selectedHistoryDate = "";
+      loadLocalDocs();
+      goToDashboard();
+      await syncFromServer(true, "");
+    }
+
+    async function syncFromServer(showMsg = false, targetDate = null) {
       const icon = document.getElementById("syncIcon"); icon.classList.add("animate-spin");
+      const dateParam = targetDate !== null ? targetDate : (state.isHistoryView ? state.selectedHistoryDate : "");
       try {
-        const data = await callApi("read", { subdistNm: state.branchName, gd: state.gd });
+        const reqPayload = { subdistNm: state.branchName, gd: state.gd };
+        if (dateParam) reqPayload.tanggal = dateParam;
+        const data = await callApi("read", reqPayload);
         if (!data || data.status === "error") return showToast(data?.message || "Gagal sync", true);
         state.branchName = data.branchName || state.branchName;
         state.gd = data.gd || state.gd;
         state.hasilFileName = data.hasilFileName || `HASIL OPNAME - ${state.gd || "GD"}.txt`;
         state.warehouses = Array.isArray(data.warehouses) ? data.warehouses : state.warehouses;
-        state.activeDate = data.activeDate || todayStr();
-        state.historyDates = Array.isArray(data.historyDates) ? data.historyDates : [];
+        state.activeDate = dateParam || data.activeDate || todayStr();
+        if (Array.isArray(data.historyDates)) state.historyDates = data.historyDates;
         state.items = Array.isArray(data.items) ? data.items : [];
         const allAging = Array.isArray(data.agingRows) ? data.agingRows : [];
         state.agingRows = isWh01Active() ? allAging.filter(r => isToday(r.tanggal)) : [];
@@ -1135,12 +1254,16 @@
         if (Array.isArray(data.docMasukRows)) {
           state.docMasukRows = data.docMasukRows.filter(r => isToday(r.tanggal || r.tglInput || r.tglDokumen));
           state.docHistoryMasukRows = data.docMasukRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
+        } else if (isHistoryReadOnly()) {
+          state.docMasukRows = [];
         }
         if (Array.isArray(data.docKeluarRows)) {
           state.docKeluarRows = data.docKeluarRows.filter(r => isToday(r.tanggal || r.tglInput || r.tglDokumen));
           state.docHistoryKeluarRows = data.docKeluarRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
+        } else if (isHistoryReadOnly()) {
+          state.docKeluarRows = [];
         }
-        saveLocalDocs();
+        if (!isHistoryReadOnly()) saveLocalDocs();
         state.barcodeMap = data.barcodeMap || {};
         state.barcodeRows = Array.isArray(data.barcodeRows) ? data.barcodeRows : [];
         if (Array.isArray(data.branches)) setBranchList(data.branches);
@@ -1149,9 +1272,11 @@
         document.getElementById("headerGdBadge").textContent = state.gd || "GD";
         document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
         document.getElementById("headerBranchMeta").textContent = `${state.branchName} • ${state.gd} • ${state.user.nama} (${state.user.jabatan})`;
-        document.getElementById("statusText").textContent = `Tersinkron (${state.gd} • ${state.activeDate})`;
+        document.getElementById("statusText").textContent = isHistoryReadOnly()
+          ? `Histori (${state.gd} • ${state.selectedHistoryDate})`
+          : `Tersinkron (${state.gd} • ${state.activeDate})`;
         renderItemList();
-        if (showMsg) showToast("Tersinkronisasi");
+        if (showMsg) showToast(isHistoryReadOnly() ? `Data histori ${state.selectedHistoryDate} dimuat` : "Tersinkronisasi");
       } catch (e) { showToast("Error sync: " + (e.message || e), true); }
       finally { icon.classList.remove("animate-spin"); }
     }
@@ -1189,6 +1314,7 @@
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const divF = document.getElementById("filterDivisiSelect").value, stF = document.getElementById("filterStatusSelect").value;
       const allowPriv = hasPrivilegedAccess();
+      const isReadOnly = isHistoryReadOnly();
       state.filteredItems = state.items.filter(it => {
         if (divF && normalizeDivLabel(it.divisiFilter || it.divisiName) !== divF) return false;
         const done = hasAnyFisikInput(it), sel = computeSelisihInfo(it);
@@ -1206,6 +1332,9 @@
         const t = String(it.tengahFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.tengahFisik)) : "-";
         const p = String(it.kecilFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.kecilFisik)) : "-";
         const badgesHtml = buildItemBadgesHtml(it.pcode);
+        const editBtnHtml = isReadOnly
+          ? `<span title="Mode Histori (Read-Only)" class="p-1 rounded text-slate-300 cursor-not-allowed"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></span>`
+          : `<button type="button" onclick="event.stopPropagation();openEditView('${escapeAttr(it.pcode)}')" title="Edit" class="p-1 rounded text-slate-600 hover:text-[#e52b27] hover:bg-red-50"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>`;
         return `<div onclick="openReviewView('${escapeAttr(it.pcode)}')" class="px-3 py-2.5 flex items-start justify-between gap-2 hover:bg-slate-50 cursor-pointer">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1.5">
@@ -1218,9 +1347,7 @@
           </div>
           <div class="flex flex-col items-end gap-2 shrink-0 pt-0.5">
             <span class="text-[11px] font-bold font-mono tabular-nums ${allowPriv ? cls : "text-slate-400"}">${allowPriv ? escapeHtml(sel.label) : "-"}</span>
-            <button type="button" onclick="event.stopPropagation();openEditView('${escapeAttr(it.pcode)}')" title="Edit" class="p-1 rounded text-slate-600 hover:text-[#e52b27] hover:bg-red-50">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-            </button>
+            ${editBtnHtml}
           </div>
         </div>`;
       }).join("") : `<div class="p-8 text-center text-xs text-slate-400">Tidak ada item.</div>`;
@@ -1237,7 +1364,7 @@
       const it = state.items.find(i => i.pcode.toLowerCase() === String(pcode).toLowerCase()); if (!it) return;
       state.reviewPcode = it.pcode;
       document.getElementById("mainHeader").classList.add("hidden"); document.getElementById("editHeader").classList.remove("hidden");
-      document.getElementById("editHeaderTitle").textContent = "REVIEW FISIK";
+      document.getElementById("editHeaderTitle").textContent = isHistoryReadOnly() ? `REVIEW HISTORI (${state.selectedHistoryDate})` : "REVIEW FISIK";
       document.getElementById("listView").classList.add("hidden"); document.getElementById("editView").classList.add("hidden"); document.getElementById("reviewView").classList.remove("hidden");
       document.getElementById("bottomBar").classList.remove("hidden");
       document.getElementById("revPcode").textContent = it.pcode; document.getElementById("revName").textContent = it.pcodename;
@@ -1256,9 +1383,11 @@
       const agBox = document.getElementById("revAgingBox"), ag = isWh01Active() ? state.agingRows.filter(r => r.pcode.toUpperCase() === it.pcode.toUpperCase()) : [];
       if (ag.length) { agBox.classList.remove("hidden"); document.getElementById("revAgingList").innerHTML = ag.map(r => `<div class="bg-white p-1.5 rounded border border-amber-200 flex justify-between"><span>${escapeHtml(r.periode)}/${escapeHtml(r.tahun)}</span><b>Qty: ${escapeHtml(r.qty)}</b></div>`).join(""); }
       else agBox.classList.add("hidden");
+      applyRoleAndWhVisibility();
     }
 
     function openEditView(pcode) {
+      if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only): Tidak dapat mengedit data tanggal sebelumnya.", true);
       const it = state.items.find(i => i.pcode.toLowerCase() === String(pcode).toLowerCase()); if (!it) return;
       state.editingPcode = it.pcode;
       document.getElementById("mainHeader").classList.add("hidden"); document.getElementById("editHeader").classList.remove("hidden");
@@ -1285,7 +1414,7 @@
       });
     }
     function toggleEditAgingPanel(force) {
-      if (!isWh01Active()) return;
+      if (!isWh01Active() || isHistoryReadOnly()) return;
       const p = document.getElementById("editAgingPanel"), open = typeof force === "boolean" ? force : p.classList.contains("hidden");
       p.classList.toggle("hidden", !open);
       if (open) {
@@ -1300,6 +1429,7 @@
       document.getElementById(wrapId).appendChild(d);
     }
     function saveEditView() {
+      if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only): Tidak dapat menyimpan perubahan.", true);
       const it = state.items.find(i => i.pcode.toLowerCase() === state.editingPcode.toLowerCase()); if (!it) return;
       const kartonFisik = document.getElementById("editKarton").value.trim(), tengahFisik = document.getElementById("editTengah").value.trim(), kecilFisik = document.getElementById("editKecil").value.trim();
       const sel = computeSelisihInfo({ ...it, kartonFisik, tengahFisik, kecilFisik });
@@ -1316,7 +1446,7 @@
 
     // DOKUMEN
     function openDocModal(type, preset="") {
-      if (!canManageDocs()) return showToast("Akses ditolak", true);
+      if (!canManageDocs()) return showToast("Akses ditolak / Mode Histori", true);
       state.activeDocType = type === "KELUAR" ? "KELUAR" : "MASUK";
       const isM = state.activeDocType === "MASUK";
       document.getElementById("docModalHeader").className = `${isM ? "bg-blue-700" : "bg-emerald-700"} text-white px-4 py-3 flex items-center justify-between`;
@@ -1334,19 +1464,23 @@
       document.getElementById("docTableBody").innerHTML = rows.length ? rows.map(r => `<tr><td class="px-2 py-1.5">${escapeHtml(r.tglDokumen)}</td><td class="px-2 py-1.5">${escapeHtml(r.namaDokumen)}</td><td class="px-2 py-1.5 font-mono">${escapeHtml(r.noDokumen)}</td><td class="px-2 py-1.5 font-mono font-bold">${escapeHtml(r.pcode)}</td><td class="px-2 py-1.5">${escapeHtml(r.pcodename)}</td><td class="px-2 py-1.5 text-right">${r.karton}</td><td class="px-2 py-1.5 text-right">${r.tengah}</td><td class="px-2 py-1.5 text-right">${r.kecil}</td><td class="px-2 py-1.5 text-center"><button type="button" onclick="deleteDocById('${escapeAttr(r.id)}')" class="text-red-600 font-bold">Hapus</button></td></tr>`).join("") : `<tr><td colspan="9" class="px-3 py-5 text-center text-slate-400">Belum ada dokumen hari ini.</td></tr>`;
     }
     function handleSaveDocForm(ev) {
-      ev.preventDefault(); const now = new Date();
+      ev.preventDefault();
+      if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only)", true);
+      const now = new Date();
       const entry = { id: `${Date.now()}_${Math.random().toString(36).slice(2,6)}`, tglDokumen: document.getElementById("docTanggal").value, namaDokumen: document.getElementById("docNama").value.trim().toUpperCase(), noDokumen: document.getElementById("docNo").value.trim().toUpperCase(), pcode: document.getElementById("docPcode").value.trim().toUpperCase(), pcodename: document.getElementById("docPcodename").value.trim().toUpperCase(), karton: parseStockNumber(document.getElementById("docKarton").value), tengah: parseStockNumber(document.getElementById("docTengah").value), kecil: parseStockNumber(document.getElementById("docKecil").value), cabang: state.branchName, user: state.user.nama, tanggal: todayStr(), jam: now.toTimeString().slice(0,8) };
       if (state.activeDocType === "KELUAR") state.docKeluarRows.unshift(entry); else state.docMasukRows.unshift(entry);
       saveLocalDocs(); renderDocTable(); renderItemList(); showToast("Dokumen tersimpan");
       callApi("save_doc", { docType: state.activeDocType, entry, cabang: state.branchName }).catch(() => {});
     }
     function deleteDocById(id) {
+      if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only)", true);
       if (state.activeDocType === "KELUAR") state.docKeluarRows = state.docKeluarRows.filter(r => r.id !== id);
       else state.docMasukRows = state.docMasukRows.filter(r => r.id !== id);
       saveLocalDocs(); renderDocTable(); renderItemList();
       callApi("delete_doc", { docType: state.activeDocType, id, cabang: state.branchName }).catch(() => {});
     }
     function deleteAllDocs() {
+      if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only)", true);
       if (!confirm(`Hapus semua dokumen ${state.activeDocType} hari ini?`)) return;
       if (state.activeDocType === "KELUAR") state.docKeluarRows = state.docKeluarRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
       else state.docMasukRows = state.docMasukRows.filter(r => !isToday(r.tanggal || r.tglInput || r.tglDokumen));
@@ -1356,6 +1490,7 @@
     function downloadDocTemplate() { const ws = XLSX.utils.aoa_to_sheet([["TANGGAL DOKUMEN","NAMA DOKUMEN","NO. DOKUMEN","KODE BARANG","NAMA BARANG","KARTON","TENGAH","PCS"],[todayStr(),"SJ","DOK-001","351205","KOPIKAP JUMBO",1,0,0]]); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "TEMPLATE"); XLSX.writeFile(wb, `TEMPLATE_DOKUMEN_${state.activeDocType}.xlsx`); }
     async function handleDocXlsUpload(ev) {
       const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      if (isHistoryReadOnly()) return showToast("Mode histori (Read-Only)", true);
       const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
       const now = new Date();
@@ -1406,7 +1541,7 @@
       const branch = state.branchName || state.user?.cabang || "-";
       const wh = state.gd || "WH01";
       const isWh01 = isWh01Active();
-      const cutoff = formatCutoffDateIndo(state.activeDate || todayStr());
+      const cutoff = formatCutoffDateIndo(state.selectedHistoryDate || state.activeDate || todayStr());
       const fallbackSvgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderFallbackLogoSvg("kkso"));
       const logoSrc = CUSTOM_LOGO_URL || fallbackSvgDataUrl;
 
@@ -1576,8 +1711,9 @@
     // AGING EXPORT
     function openAgingSummaryModal() {
       if (!isWh01Active()) return showToast("Hanya WH01", true);
-      document.getElementById("agingSummaryCount").textContent = `${state.agingRows.length} baris hari ini`;
-      document.getElementById("agingSummaryBody").innerHTML = state.agingRows.map(r => `<tr><td class="px-3 py-2 font-bold">${escapeHtml(r.pcode)}</td><td class="px-3 py-2">${escapeHtml(r.periode)}</td><td class="px-3 py-2">${escapeHtml(r.tahun)}</td><td class="px-3 py-2 font-bold">${escapeHtml(r.qty)}</td><td class="px-3 py-2"><button type="button" onclick="closeAgingSummaryModal();openEditView('${escapeAttr(r.pcode)}')" class="text-amber-700 font-bold">Edit</button></td></tr>`).join("") || `<tr><td colspan="5" class="px-3 py-5 text-center text-slate-400">Kosong</td></tr>`;
+      document.getElementById("agingSummaryCount").textContent = `${state.agingRows.length} baris`;
+      const isReadOnly = isHistoryReadOnly();
+      document.getElementById("agingSummaryBody").innerHTML = state.agingRows.map(r => `<tr><td class="px-3 py-2 font-bold">${escapeHtml(r.pcode)}</td><td class="px-3 py-2">${escapeHtml(r.periode)}</td><td class="px-3 py-2">${escapeHtml(r.tahun)}</td><td class="px-3 py-2 font-bold">${escapeHtml(r.qty)}</td><td class="px-3 py-2">${isReadOnly ? `<span class="text-slate-300">-</span>` : `<button type="button" onclick="closeAgingSummaryModal();openEditView('${escapeAttr(r.pcode)}')" class="text-amber-700 font-bold">Edit</button>`}</td></tr>`).join("") || `<tr><td colspan="5" class="px-3 py-5 text-center text-slate-400">Kosong</td></tr>`;
       applyRoleAndWhVisibility();
       document.getElementById("agingSummaryModal").classList.remove("hidden");
     }
@@ -1620,7 +1756,8 @@
     }
     function exportAgingXls() {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
-      downloadBlob(buildAgingXlsXml(state.agingRows), `AGING_STOCK_${state.branchName || "CABANG"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
+      const refDate = state.selectedHistoryDate || todayStr();
+      downloadBlob(buildAgingXlsXml(state.agingRows), `AGING_STOCK_${state.branchName || "CABANG"}_${refDate}.xls`, "application/vnd.ms-excel;charset=utf-8");
     }
 
     // DOWNLOAD LSO
@@ -1702,12 +1839,13 @@
   <Worksheet ss:Name="DOKUMEN KELUAR"><Table>${docHdr}${docXmlRows(kToday)}</Table></Worksheet>
   <Worksheet ss:Name="AGING STOCK"><Table>${agingHdr}${agingXmlRows}</Table></Worksheet>
 </Workbook>`;
-        downloadBlob(xmlDoc, `GABUNGAN_OPNAME_${state.gd || "GD"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
+        const refDate = state.selectedHistoryDate || todayStr();
+        downloadBlob(xmlDoc, `GABUNGAN_OPNAME_${state.gd || "GD"}_${refDate}.xls`, "application/vnd.ms-excel;charset=utf-8");
         showToast("DOWNLOAD LSO (.XLS) BERHASIL");
       } catch (err) { showToast("Gagal export LSO: " + (err?.message || err), true); }
     }
 
-    // HISTORIS (PILIH TANGGAL & OTORISASI)
+    // EKSTRAK HISTORIS (MODAL LAMA)
     function getHistoryUserLabel(r) {
       return String(r?.user || r?.nama || r?.nik || "-").trim() || "-";
     }
@@ -1724,40 +1862,13 @@
       return [d, t].filter(Boolean).join(" ");
     }
 
-    async function onHistoryDatePickerChange() {
-      const picked = document.getElementById("historyDatePicker").value || "";
-      state.historySelectedDate = picked;
-      const sel = document.getElementById("historyDateSelect");
-      if (sel) {
-        const exists = Array.from(sel.options).some(o => o.value === picked);
-        sel.value = exists ? picked : "";
-      }
-      await loadHistoryData(state.historyType, picked);
-    }
-
-    async function onHistoryDateSelectChange() {
-      const picked = document.getElementById("historyDateSelect").value || "";
-      state.historySelectedDate = picked;
-      const dp = document.getElementById("historyDatePicker");
-      if (dp) dp.value = picked;
-      await loadHistoryData(state.historyType, picked);
-    }
-
-    async function clearHistoryDateFilter() {
-      state.historySelectedDate = "";
-      document.getElementById("historyDatePicker").value = "";
-      document.getElementById("historyDateSelect").value = "";
-      await loadHistoryData(state.historyType, "");
-    }
-
     async function openHistoryModal(type) {
-      if (!canViewHistory()) return showToast("Akses ditolak: Histori hanya untuk BOM, AOM, AOS, dan Kepala Gudang.", true);
+      if (!hasPrivilegedAccess()) return showToast("Akses ditolak", true);
       state.historyType = type;
-      state.historySelectedDate = "";
 
       const metaMap = {
         OPNAME: {
-          title: `Historis Opname (${state.gd || "WH01"})`,
+          title: `Ekstrak Historis Opname (${state.gd || "WH01"})`,
           headerCls: "bg-[#0f172a] text-white",
           searchPh: "Cari PCODE, nama, selisih, user...",
           txtLabel: "Export TXT",
@@ -1765,7 +1876,7 @@
           showTxt: true
         },
         MASUK: {
-          title: "Historis Dokumen Masuk",
+          title: "Ekstrak Historis Dokumen Masuk",
           headerCls: "bg-blue-700 text-white",
           searchPh: "Cari PCODE, nama, no. dok, user...",
           txtLabel: "Export TXT",
@@ -1773,7 +1884,7 @@
           showTxt: true
         },
         KELUAR: {
-          title: "Historis Dokumen Keluar",
+          title: "Ekstrak Historis Dokumen Keluar",
           headerCls: "bg-emerald-700 text-white",
           searchPh: "Cari PCODE, nama, no. dok, user...",
           txtLabel: "Export TXT",
@@ -1781,7 +1892,7 @@
           showTxt: true
         },
         AGING: {
-          title: "Historis Aging Stock",
+          title: "Ekstrak Historis Aging Stock",
           headerCls: "bg-amber-700 text-white",
           searchPh: "Cari PCODE, nama, periode, tahun, user...",
           txtLabel: "Export TXT",
@@ -1793,10 +1904,9 @@
       const meta = metaMap[type] || metaMap.OPNAME;
       document.getElementById("historyModalHeader").className = `${meta.headerCls} px-4 py-3 flex items-center justify-between gap-2`;
       document.getElementById("historyModalTitle").textContent = meta.title;
-      document.getElementById("historyModalSubtitle").textContent = `${state.branchName || "-"} • Otorisasi: ${state.user.jabatan || "-"}`;
+      document.getElementById("historyModalSubtitle").textContent = `${state.branchName || "-"} • Acuan tanggal input`;
       document.getElementById("historySearchInput").placeholder = meta.searchPh;
       document.getElementById("historySearchInput").value = "";
-      document.getElementById("historyDatePicker").value = "";
 
       const allowDl = canDownloadData();
       const btnTxt = document.getElementById("btnExportHistoryTxt");
@@ -1808,25 +1918,24 @@
 
       document.getElementById("historyDateSelect").innerHTML = `<option value="">Semua Tanggal Input</option>`;
       document.getElementById("historySummary").textContent = "Memuat...";
-      document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-slate-400">Memuat data historis...</div>`;
+      document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-slate-400">Memuat data ekstrak historis...</div>`;
       document.getElementById("historyModal").classList.remove("hidden");
 
-      await loadHistoryData(type, "");
+      await loadHistoryData(type);
     }
 
     async function refreshHistoryModal() {
       const icon = document.getElementById("historyRefreshIcon");
       icon?.classList.add("animate-spin");
       try {
-        await loadHistoryData(state.historyType, state.historySelectedDate || "");
-        showToast("Historis diperbarui");
+        await loadHistoryData(state.historyType);
+        showToast("Ekstrak historis diperbarui");
       } finally {
         icon?.classList.remove("animate-spin");
       }
     }
 
-    async function loadHistoryData(type, selectedDate = "") {
-      if (!canViewHistory()) return;
+    async function loadHistoryData(type) {
       try {
         const normalizeHistoryRecord = (r, kind) => {
           const rec = r && typeof r === "object" ? { ...r } : {};
@@ -1865,23 +1974,14 @@
           return [];
         };
 
-        const apiParams = { subdistNm: state.branchName, gd: state.gd };
-        if (selectedDate) apiParams.tanggal = selectedDate;
-
         if (type === "OPNAME") {
-          const res = await callApi("read_history", { ...apiParams, type: "OPNAME" });
-          if (res?.status === "error") {
-            showToast(res.message || "Gagal memuat histori opname", true);
-          }
+          const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd });
           state.historyRows = extractRowsFromResponse(res, "OPNAME");
-          if (Array.isArray(res?.historyDates)) {
-            state.historyDates = res.historyDates.map(normalizeDateOnly).filter(Boolean);
-          }
         } else if (type === "AGING") {
           let rows = (Array.isArray(state.agingHistoryRows) ? state.agingHistoryRows : []).map(x => normalizeHistoryRecord(x, "AGING"));
-          if (!rows.length || selectedDate) {
+          if (!rows.length) {
             try {
-              const res = await callApi("read_history", { ...apiParams, type: "AGING" });
+              const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd, type: "AGING" });
               rows = extractRowsFromResponse(res, "AGING");
             } catch (_) {}
           }
@@ -1891,9 +1991,9 @@
           state.historyRows = rows;
         } else if (type === "MASUK") {
           let rows = (Array.isArray(state.docHistoryMasukRows) ? state.docHistoryMasukRows : []).map(x => normalizeHistoryRecord(x, "MASUK"));
-          if (!rows.length || selectedDate) {
+          if (!rows.length) {
             try {
-              const res = await callApi("read_history", { ...apiParams, type: "MASUK" });
+              const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd, type: "MASUK" });
               rows = extractRowsFromResponse(res, "MASUK");
             } catch (_) {}
           }
@@ -1903,9 +2003,9 @@
           state.historyRows = rows;
         } else {
           let rows = (Array.isArray(state.docHistoryKeluarRows) ? state.docHistoryKeluarRows : []).map(x => normalizeHistoryRecord(x, "KELUAR"));
-          if (!rows.length || selectedDate) {
+          if (!rows.length) {
             try {
-              const res = await callApi("read_history", { ...apiParams, type: "KELUAR" });
+              const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd, type: "KELUAR" });
               rows = extractRowsFromResponse(res, "KELUAR");
             } catch (_) {}
           }
@@ -1915,23 +2015,25 @@
           state.historyRows = rows;
         }
 
-        const dateSet = new Set([
-          ...(Array.isArray(state.historyDates) ? state.historyDates.map(normalizeDateOnly) : []),
-          ...state.historyRows.map(r => normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen))
-        ].filter(Boolean));
-        if (selectedDate) dateSet.add(normalizeDateOnly(selectedDate));
-        const dates = Array.from(dateSet).sort().reverse();
+        const dates = Array.from(
+          new Set(
+            state.historyRows
+              .map(r => normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen))
+              .filter(Boolean)
+          )
+        ).sort().reverse();
 
+        const prevDate = document.getElementById("historyDateSelect").value;
         document.getElementById("historyDateSelect").innerHTML =
           `<option value="">Semua Tanggal Input</option>` +
           dates.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join("");
-        document.getElementById("historyDateSelect").value = selectedDate && dates.includes(selectedDate) ? selectedDate : "";
+        if (prevDate && dates.includes(prevDate)) document.getElementById("historyDateSelect").value = prevDate;
 
         renderHistoryView();
       } catch (e) {
         state.historyRows = [];
         document.getElementById("historySummary").textContent = "0 baris";
-        document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-red-600 font-semibold">Gagal memuat historis: ${escapeHtml(e?.message || e)}</div>`;
+        document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-red-600 font-semibold">Gagal memuat ekstrak historis: ${escapeHtml(e?.message || e)}</div>`;
       }
     }
 
@@ -1940,7 +2042,7 @@
     }
 
     function getFilteredHistoryRows() {
-      const df = state.historySelectedDate || document.getElementById("historyDatePicker")?.value || document.getElementById("historyDateSelect")?.value || "";
+      const df = document.getElementById("historyDateSelect").value;
       const q = (document.getElementById("historySearchInput")?.value || "").trim().toLowerCase();
       return state.historyRows.filter(r => {
         if (df && normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen) !== df) return false;
@@ -1957,12 +2059,11 @@
     function renderHistoryView() {
       const rows = getFilteredHistoryRows();
       const unitLabel = state.historyType === "AGING" ? "baris aging" : (state.historyType === "OPNAME" ? "baris" : "dokumen");
-      const activeDateLabel = state.historySelectedDate ? ` • Tanggal: ${state.historySelectedDate}` : "";
-      document.getElementById("historySummary").textContent = `${rows.length} ${unitLabel}${activeDateLabel}`;
+      document.getElementById("historySummary").textContent = `${rows.length} ${unitLabel}`;
       const wrap = document.getElementById("historyCardList");
 
       if (!rows.length) {
-        wrap.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl px-4 py-8 text-center text-xs text-slate-400">Tidak ada data historis${state.historySelectedDate ? ` pada tanggal ${escapeHtml(state.historySelectedDate)}` : ""}.</div>`;
+        wrap.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl px-4 py-8 text-center text-xs text-slate-400">Tidak ada data ekstrak historis.</div>`;
         return;
       }
 
@@ -2034,9 +2135,9 @@
 
     function exportHistoryTxt() {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
-      const df = state.historySelectedDate || document.getElementById("historyDateSelect").value || "ALL";
+      const df = document.getElementById("historyDateSelect").value || "ALL";
       const rows = getFilteredHistoryRows();
-      if (!rows.length) return showToast("Tidak ada data historis untuk diexport", true);
+      if (!rows.length) return showToast("Tidak ada data ekstrak historis untuk diexport", true);
 
       let lines = [];
       if (state.historyType === "OPNAME") {
@@ -2044,17 +2145,17 @@
       } else {
         lines = rows.map(r => [normalizeDateOnly(r.tglDokumen), r.namaDokumen || "", r.noDokumen || "", r.pcode || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0, state.branchName, getHistoryUserLabel(r), normalizeDateOnly(r.tanggal || r.tglInput), getHistoryTimeLabel(r)].join("|"));
       }
-      downloadBlob(lines.join("\n") + "\n", `HISTORIS_${state.historyType}_${df}.txt`, "text/plain;charset=utf-8");
+      downloadBlob(lines.join("\n") + "\n", `EKSTRAK_HISTORIS_${state.historyType}_${df}.txt`, "text/plain;charset=utf-8");
     }
 
     function exportHistoryXls() {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
-      const df = state.historySelectedDate || document.getElementById("historyDateSelect").value || "ALL";
+      const df = document.getElementById("historyDateSelect").value || "ALL";
       const rows = getFilteredHistoryRows();
-      if (!rows.length) return showToast("Tidak ada data historis untuk diexport", true);
+      if (!rows.length) return showToast("Tidak ada data ekstrak historis untuk diexport", true);
 
       if (state.historyType === "AGING") {
-        downloadBlob(buildAgingXlsXml(rows), `HISTORIS_AGING_STOCK_${df}.xls`, "application/vnd.ms-excel;charset=utf-8");
+        downloadBlob(buildAgingXlsXml(rows), `EKSTRAK_HISTORIS_AGING_STOCK_${df}.xls`, "application/vnd.ms-excel;charset=utf-8");
         return;
       }
 
@@ -2070,8 +2171,8 @@
       }
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, `HISTORIS_${state.historyType}`);
-      XLSX.writeFile(wb, `HISTORIS_${state.historyType}_${df}.csv`);
+      XLSX.utils.book_append_sheet(wb, ws, `EKSTRAK_${state.historyType}`);
+      XLSX.writeFile(wb, `EKSTRAK_HISTORIS_${state.historyType}_${df}.csv`);
     }
 
     function exportHistoryAgingXls() {
@@ -2309,6 +2410,7 @@
         audio: false
       };
 
+      // 1. Prioritaskan BarcodeDetector bawaan (paling cepat & responsif di Android Chrome)
       if ("BarcodeDetector" in window) {
         try {
           const stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -2342,6 +2444,7 @@
         }
       }
 
+      // 2. Fallback ZXing
       const reader = getZxingReader();
       if (reader) {
         try {
@@ -2402,7 +2505,7 @@
 
     async function handleEdiFileUpload(ev) {
       const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
-      if (!canUploadEdi()) return showToast("Akses ditolak: Helper & Checker Gudang tidak dapat mengupload EDI.", true);
+      if (!canUploadEdi()) return showToast("Akses ditolak: Tidak dapat mengupload EDI.", true);
       const res = await callApi("upload_edi", { csvContent: await f.text(), subdistNm: state.branchName, gd: state.gd });
       if (res?.status === "error") return showToast(res.message, true);
       state.items = res.items || []; populateDivisionFilter(res.divisions || []); renderItemList(); showToast("EDI terupload");
