@@ -357,10 +357,10 @@
       <button type="button" id="menuAgingStock" onclick="closeDrawer(); openAgingSummaryModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-800 font-bold"><span id="menuAgingSvg"></span><span>AGING STOCK (WH01)</span></button>
       <button type="button" onclick="closeDrawer(); openBarcodeModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-bold"><span id="menuBarcodeSvg"></span><span>UPDATE BARCODE</span></button>
       <label id="drawerUploadEdiLabel" class="flex items-center gap-2.5 w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 font-semibold cursor-pointer"><span id="menuUploadSvg"></span><span>UPLOAD EDI STOCK</span><input type="file" accept=".txt,.csv" class="hidden" onchange="handleEdiFileUpload(event)" /></label>
-      <button type="button" id="menuReporting" onclick="closeDrawer(); openReportingModal();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-teal-50 text-teal-800 font-bold"><span id="menuReportingSvg"></span><span>REPORTING</span></button>
+      <button type="button" id="menuReporting" onclick="closeDrawer(); openReportingModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-teal-50 text-teal-800 font-bold"><span id="menuReportingSvg"></span><span>REPORTING</span></button>
       <button type="button" id="menuHistoriOpname" onclick="closeDrawer(); openOpnameHistoryDateModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-indigo-50 text-indigo-900 font-bold"><span id="menuHistoriOpnameSvg"></span><span>HISTORI OPNAME</span></button>
       <button type="button" id="menuHistoris" onclick="closeDrawer(); openHistoryPickerModal();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-amber-900 font-bold"><span id="menuHistorisSvg"></span><span>EKSTRAK HISTORIS</span></button>
-      <button type="button" id="menuSpreadsheet" onclick="closeDrawer(); openBranchSpreadsheet();" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-emerald-800 font-bold"><span id="menuSpreadsheetSvg"></span><span>SPREADSHEET</span></button>
+      <button type="button" id="menuSpreadsheet" onclick="closeDrawer(); openBranchSpreadsheet();" class="hidden w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-emerald-800 font-bold"><span id="menuSpreadsheetSvg"></span><span>SPREADSHEET</span></button>
     </nav>
     <div class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
       <span id="drawerUserInfo" class="truncate">-</span>
@@ -843,6 +843,9 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
     }
 
     function openBranchSpreadsheet() {
+      if (!hasPrivilegedAccess()) {
+        return showToast("Akses ditolak: Hanya Kepala Gudang, AOS, AOM, dan BOM yang dapat mengakses Spreadsheet.", true);
+      }
       const branch = state.branchName || state.user?.cabang || "";
       const url = getSpreadsheetUrlForBranch(branch);
       if (!url) {
@@ -1034,6 +1037,9 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
     }
 
     function openReportingModal() {
+      if (!hasPrivilegedAccess()) {
+        return showToast("Akses ditolak: Hanya Kepala Gudang, AOS, AOM, dan BOM yang dapat mengakses Reporting.", true);
+      }
       applyRoleAndWhVisibility();
       document.getElementById("reportingModal").classList.remove("hidden");
     }
@@ -1058,6 +1064,8 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       document.getElementById("menuDocKeluar")?.classList.toggle("hidden", !allowDocs);
       document.getElementById("btnRevAddDocMasuk")?.classList.toggle("hidden", !allowDocs);
       document.getElementById("btnRevAddDocKeluar")?.classList.toggle("hidden", !allowDocs);
+      document.getElementById("menuReporting")?.classList.toggle("hidden", !allowPriv);
+      document.getElementById("menuSpreadsheet")?.classList.toggle("hidden", !allowPriv);
       document.getElementById("menuHistoriOpname")?.classList.toggle("hidden", !allowPriv);
       document.getElementById("menuHistoris")?.classList.toggle("hidden", !allowPriv);
 
@@ -1182,6 +1190,9 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
     }
 
     function openDurasiOpnameModal() {
+      if (!hasPrivilegedAccess()) {
+        return showToast("Akses ditolak: Hanya Kepala Gudang, AOS, AOM, dan BOM yang dapat mengakses Reporting.", true);
+      }
       loadLocalDurasiLogs();
       document.getElementById("durasiOpnameSubtitle").textContent = `${state.branchName || "-"} • ${state.gd || "GD"} • Detail & Summary waktu opname`;
       const logs = getCombinedDurasiLogs();
@@ -1292,6 +1303,9 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       }
     }
     function exportDurasiCsv() {
+      if (!canDownloadData()) {
+        return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      }
       const logs = getFilteredDurasiLogs();
       if (!logs.length) return showToast("Tidak ada data durasi untuk diexport", true);
       const df = document.getElementById("durasiDateFilter")?.value || "ALL";
