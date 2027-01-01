@@ -276,7 +276,7 @@
           <div id="sessionBranchList" class="space-y-1 max-h-40 overflow-y-auto border border-slate-200 rounded-md p-1.5 bg-slate-50/70"></div>
         </div>
 
-        <!-- CABANG READ-ONLY (UNTUK AOS) -->
+        <!-- CABANG READ-ONLY (UNTUK AOS / ROLE GUDANG) -->
         <div id="sessionBranchReadOnly" class="hidden space-y-1">
           <label class="block text-[11px] font-extrabold text-slate-700 uppercase">Cabang</label>
           <input id="sessionBranchReadOnlyInput" type="text" disabled class="w-full px-3 py-2 rounded border border-slate-200 bg-slate-100 text-slate-600 font-bold text-xs cursor-not-allowed" />
@@ -1165,17 +1165,18 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
     function isWh01Active() { return String(state.gd || "").trim().toUpperCase().replace(/[\s_-]+/g, "") === "WH01"; }
     function normalizeRole(role) { return String(role || "").trim().toUpperCase(); }
     function isSuperUserSession() { return Boolean(state.user?.isSuperUser); }
+    function isRestrictedWarehouseRole() {
+      const role = normalizeRole(state.user?.jabatan);
+      return role === "KEPALA GUDANG" || role.includes("CHECKER") || role.includes("HELPER");
+    }
     function canSelectOpnameType() {
+      if (isRestrictedWarehouseRole()) return false;
       const role = normalizeRole(state.user?.jabatan);
       return isSuperUserSession() || role === "AOS" || role === "AOM" || role === "BOM" || role === "ROM";
     }
     function canSelectBranchInSession() {
       const role = normalizeRole(state.user?.jabatan);
       return isSuperUserSession() || role === "AOM" || role === "BOM" || role === "ROM";
-    }
-    function isRestrictedWarehouseRole() {
-      const role = normalizeRole(state.user?.jabatan);
-      return role === "KEPALA GUDANG" || role.includes("CHECKER") || role.includes("HELPER");
     }
     function hasPrivilegedAccess() {
       const role = normalizeRole(state.user?.jabatan);
@@ -1910,14 +1911,8 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
         saveSession(state.user, state.branchName, "", state.opnameType, state.allowedCabang);
         state.warehouses = sortWarehousesWFirst(Array.isArray(res.warehouses) ? res.warehouses : []);
 
-        // Hanya bypass modal jika role terbatas, 1 cabang, dan 1 GD
-        if (isRestrictedWarehouseRole() && state.allowedCabang.length <= 1 && state.warehouses.length === 1) {
-          state.gd = state.warehouses[0].gd;
-          saveSession(state.user, state.branchName, state.gd, "HARIAN", state.allowedCabang);
-          enterApp();
-        } else {
-          openGdSelectModal();
-        }
+        // Semua user termasuk Kepala Gudang, Checker, dan Helper diarahkan ke modal pilih gudang
+        openGdSelectModal();
       } catch (e) { setAuthFeedback("Error login: " + (e.message || e), true); }
       finally { state.isBusy = false; document.getElementById("btnLogin").disabled = false; }
     }
@@ -2028,10 +2023,9 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
 
     async function openGdSelectModal() {
       applyRoleAndWhVisibility();
-      const role = normalizeRole(state.user?.jabatan);
       const allowOpnameType = canSelectOpnameType();
       const allowBranchSelect = canSelectBranchInSession();
-      const isAos = role === "AOS";
+      const showBranchReadOnly = !allowBranchSelect;
 
       state.pendingOpnameType = allowOpnameType ? (state.opnameType || "HARIAN") : "HARIAN";
       const branchSource = getSessionBranchListSource();
@@ -2040,8 +2034,8 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
 
       document.getElementById("sessionOpnameTypeSection")?.classList.toggle("hidden", !allowOpnameType);
       document.getElementById("sessionBranchSection")?.classList.toggle("hidden", !allowBranchSelect);
-      document.getElementById("sessionBranchReadOnly")?.classList.toggle("hidden", !isAos);
-      if (isAos) {
+      document.getElementById("sessionBranchReadOnly")?.classList.toggle("hidden", !showBranchReadOnly);
+      if (showBranchReadOnly) {
         const roInp = document.getElementById("sessionBranchReadOnlyInput");
         if (roInp) roInp.value = state.pendingBranch;
       }
@@ -2678,197 +2672,266 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
           <td class="c">${escapeHtml(normalizeDivLabel(it.divisiFilter || it.divisiName))}</td>
           <td class="r">${formatDotNumber(sys.karton)}</td><td class="r">${formatDotNumber(sys.tengah)}</td><td class="r">${formatDotNumber(sys.kecil)}</td>
           <td class="r">${fisikK}</td><td class="r">${fisikT}</td><td class="r">${fisikP}</td>
-          <td class="r">${mDoc.k ? formatDotNumber(mDoc.k) : ""}</td><td class="r">${mDoc.t ? formatDotNumber(mDoc.t) : ""}</td><td class="r">${mDoc.pcs ? formatDotNumber(mDoc.pcs) : ""}</td>
-          <td class="r">${kDoc.k ? formatDotNumber(kDoc.k) : ""}</td><td class="r">${kDoc.t ? formatDotNumber(kDoc.t) : ""}</td><td class="r">${kDoc.pcs ? formatDotNumber(kDoc.pcs) : ""}</td>
-          <td class="c bold" style="${selCls}">${escapeHtml(selTxt)}</td>
+          <td class="r">${mDoc.k || ""}</td><td class="r">${mDoc.t || ""}</td><td class="r">${mDoc.pcs || ""}</td>
+          <td class="r">${kDoc.k || ""}</td><td class="r">${kDoc.t || ""}</td><td class="r">${kDoc.pcs || ""}</td>
+          <td class="c bold" style="${selCls}">${escapeHtml(selTxt)}</td><td class="left"></td>
         </tr>`;
       }).join("");
-      const docRowsHtml = (arr) => arr.length ? arr.map((r, i) => `<tr><td class="c">${i+1}</td><td class="c mono">${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.namaDokumen)}</td><td class="mono">${escapeHtml(r.noDokumen)}</td><td class="mono">${escapeHtml(r.pcode)}</td><td class="left">${escapeHtml(r.pcodename)}</td><td class="r">${r.karton}</td><td class="r">${r.tengah}</td><td class="r">${r.kecil}</td></tr>`).join("") : `<tr><td colspan="9" class="c" style="color:#888;padding:8px;">Tidak ada dokumen</td></tr>`;
-      const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"/><title>KKSO - ${escapeHtml(state.branchName)} - ${escapeHtml(state.gd)}</title>
-        <style>@page { size: A4 landscape; margin: 10mm; } body { font-family: Arial, sans-serif; color: #111; margin: 0; font-size: 9px; } h1 { margin: 0; font-size: 14px; letter-spacing: 0.5px; } .sub { font-size: 10px; color: #444; margin: 2px 0 8px; } .head-flex { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #e52b27; padding-bottom: 6px; margin-bottom: 8px; } table { width: 100%; border-collapse: collapse; margin-bottom: 12px; } th, td { border: 1px solid #555; padding: 3px 4px; } th { background: #f1f5f9; font-size: 8.5px; text-transform: uppercase; } .c { text-align: center; } .r { text-align: right; font-family: monospace; } .left { text-align: left; } .mono { font-family: monospace; } .bold { font-weight: bold; } .sec-title { font-size: 10px; font-weight: bold; margin: 10px 0 4px; text-transform: uppercase; } .sign-grid { display: flex; justify-content: space-between; margin-top: 24px; page-break-inside: avoid; } .sign-box { width: 22%; text-align: center; } .sign-line { margin-top: 42px; border-top: 1px solid #111; padding-top: 3px; font-weight: bold; } @media print { .no-print { display: none; } }</style>
-      </head><body>
-        <div class="no-print" style="background:#111;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;"><span>Preview Kertas Kerja Stock Opname (${escapeHtml(state.opnameType)}) — Gunakan "Save as PDF" pada dialog cetak.</span><button onclick="window.print()" style="background:#e52b27;color:#fff;border:0;padding:6px 12px;font-weight:bold;border-radius:4px;cursor:pointer;">Cetak / Save PDF</button></div>
-        <div style="padding:8px;">
-          <div class="head-flex"><div><h1>KERTAS KERJA STOCK OPNAME (KKSO) - ${escapeHtml(state.opnameType)}</h1><div class="sub">PT. CIPTA NIAGA SEMESTA • Cabang: <b>${escapeHtml(state.branchName)}</b> • Gudang: <b>${escapeHtml(state.gd)}</b></div></div><div class="sub" style="text-align:right;">Tanggal Opname: <b>${escapeHtml(tglCetak)}</b><br/>Dicetak oleh: <b>${escapeHtml(state.user.nama)}</b> (${escapeHtml(state.user.jabatan)})</div></div>
-          <table><thead><tr><th rowspan="2" style="width:24px;">No</th><th rowspan="2" style="width:52px;">PCODE</th><th rowspan="2">Nama Barang</th><th rowspan="2" style="width:62px;">Divisi</th><th colspan="3">Stock Sistem</th><th colspan="3">Hitung Fisik</th><th colspan="3">Dok Masuk</th><th colspan="3">Dok Keluar</th><th rowspan="2" style="width:68px;">Selisih (K/T/P)</th></tr><tr><th style="width:28px;">Krt</th><th style="width:28px;">Tgh</th><th style="width:28px;">Pcs</th><th style="width:28px;">Krt</th><th style="width:28px;">Tgh</th><th style="width:28px;">Pcs</th><th style="width:26px;">Krt</th><th style="width:26px;">Tgh</th><th style="width:26px;">Pcs</th><th style="width:26px;">Krt</th><th style="width:26px;">Tgh</th><th style="width:26px;">Pcs</th></tr></thead><tbody>${mainRowsHtml}</tbody></table>
-          ${isWh01Active() ? `<div class="sec-title">Lampiran Dokumen Masuk (WH01)</div><table><thead><tr><th style="width:26px;">No</th><th style="width:65px;">Tanggal</th><th style="width:90px;">Nama Dokumen</th><th style="width:95px;">No. Dokumen</th><th style="width:58px;">PCODE</th><th>Nama Barang</th><th style="width:40px;">Krt</th><th style="width:40px;">Tgh</th><th style="width:40px;">Pcs</th></tr></thead><tbody>${docRowsHtml(docMasuk)}</tbody></table><div class="sec-title">Lampiran Dokumen Keluar (WH01)</div><table><thead><tr><th style="width:26px;">No</th><th style="width:65px;">Tanggal</th><th style="width:90px;">Nama Dokumen</th><th style="width:95px;">No. Dokumen</th><th style="width:58px;">PCODE</th><th>Nama Barang</th><th style="width:40px;">Krt</th><th style="width:40px;">Tgh</th><th style="width:40px;">Pcs</th></tr></thead><tbody>${docRowsHtml(docKeluar)}</tbody></table>` : ""}
-          <div class="sign-grid"><div class="sign-box"><div>Pelaksana Opname,</div><div class="sign-line">( ___________________ )</div></div><div class="sign-box"><div>Kepala Gudang,</div><div class="sign-line">( ___________________ )</div></div><div class="sign-box"><div>Admin / AOS,</div><div class="sign-line">( ___________________ )</div></div><div class="sign-box"><div>Mengetahui (AOM / BOM),</div><div class="sign-line">( ___________________ )</div></div></div>
-        </div><script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>`;
       const win = window.open("", "_blank");
       if (!win) return showToast("Popup diblokir browser. Izinkan popup untuk cetak PDF.", true);
-      win.document.open(); win.document.write(html); win.document.close();
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>KKSO ${state.opnameType} - ${escapeHtml(state.branchName)}</title>
+      <style>
+        @page { size: A4 landscape; margin: 10mm; }
+        body { font-family: Arial, sans-serif; color: #111827; font-size: 9px; margin: 0; }
+        h1 { font-size: 14px; margin: 0 0 2px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .meta { font-size: 10px; margin-bottom: 10px; color: #374151; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        th, td { border: 1px solid #1f2937; padding: 3px 4px; }
+        th { background: #e5e7eb; font-weight: bold; text-align: center; font-size: 8px; }
+        .c { text-align: center; } .r { text-align: right; font-family: monospace; } .left { text-align: left; } .mono { font-family: monospace; font-weight: bold; } .bold { font-weight: bold; }
+        .sign-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; page-break-inside: avoid; }
+        .sign-box { text-align: center; font-size: 9.5px; }
+        .sign-space { height: 55px; border-bottom: 1px solid #111827; margin-bottom: 4px; }
+        @media print { .no-print { display: none; } }
+      </style></head><body>
+      <div class="no-print" style="margin-bottom:10px;text-align:right;"><button onclick="window.print()" style="padding:6px 14px;background:#e52b27;color:#fff;border:none;border-radius:4px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF</button></div>
+      <h1>KERTAS KERJA STOCK OPNAME (KKSO) - ${escapeHtml(state.opnameType)}</h1>
+      <div class="meta"><b>Cabang:</b> ${escapeHtml(state.branchName)} &nbsp;|&nbsp; <b>Gudang:</b> ${escapeHtml(state.gd)} &nbsp;|&nbsp; <b>Tanggal:</b> ${escapeHtml(tglCetak)} &nbsp;|&nbsp; <b>Dicetak oleh:</b> ${escapeHtml(state.user.nama)} (${escapeHtml(state.user.jabatan)})</div>
+      <table><thead>
+        <tr>
+          <th rowspan="2">NO</th><th rowspan="2">PCODE</th><th rowspan="2">NAMA BARANG</th><th rowspan="2">DIV</th>
+          <th colspan="3">STOCK SISTEM</th><th colspan="3">HITUNG FISIK</th>
+          <th colspan="3">DOK MASUK (WH01)</th><th colspan="3">DOK KELUAR (WH01)</th>
+          <th rowspan="2">SELISIH<br>(K/T/P)</th><th rowspan="2">KET</th>
+        </tr>
+        <tr><th>K</th><th>T</th><th>P</th><th>K</th><th>T</th><th>P</th><th>K</th><th>T</th><th>P</th><th>K</th><th>T</th><th>P</th></tr>
+      </thead><tbody>${mainRowsHtml}</tbody></table>
+      <div class="sign-grid">
+        <div class="sign-box"><div>Dihitung Oleh,</div><div class="sign-space"></div><div><b>( Checker / Helper )</b></div></div>
+        <div class="sign-box"><div>Diperiksa Oleh,</div><div class="sign-space"></div><div><b>( Kepala Gudang )</b></div></div>
+        <div class="sign-box"><div>Diketahui Oleh,</div><div class="sign-space"></div><div><b>( AOS )</b></div></div>
+        <div class="sign-box"><div>Disetujui Oleh,</div><div class="sign-space"></div><div><b>( AOM / BOM )</b></div></div>
+      </div>
+      </body></html>`);
+      win.document.close(); setTimeout(() => { win.focus(); }, 300);
     }
 
-    function downloadBlob(content, filename, mime) {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = filename; a.click();
-    }
-
+    // === EDI & BARCODE ===
     async function handleEdiFileUpload(ev) {
       const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
       if (!canUploadEdi()) return showToast("Akses ditolak: Tidak dapat upload EDI.", true);
+      showToast("Mengupload EDI...");
       const r = await callApi("upload_edi", { csvContent: await f.text(), subdistNm: state.branchName, gd: state.gd });
       if (r?.status === "error") return showToast(r.message, true);
       showToast("EDI terupload."); syncFromServer(false);
     }
-
-    // === UPDATE BARCODE ===
     function refreshPcodeDatalist() {
       const dl = document.getElementById("pcodeOptions"); if (!dl) return;
       dl.innerHTML = state.items.map(i => `<option value="${escapeAttr(i.pcode)}">${escapeHtml(i.pcodename)}</option>`).join("");
     }
-    function onBcPcodeInput() {
-      const p = (document.getElementById("bcPcode").value || "").trim().toLowerCase();
-      const m = state.items.find(i => i.pcode.toLowerCase() === p);
-      document.getElementById("bcPcodename").value = m ? m.pcodename : "";
-    }
-    function resetBarcodeForm() { document.getElementById("bcPcode").value = ""; document.getElementById("bcPcodename").value = ""; document.getElementById("bcCode").value = ""; }
-    function openBarcodeModal() { refreshPcodeDatalist(); renderBarcodeModalList(); document.getElementById("barcodeModal").classList.remove("hidden"); }
+    function openBarcodeModal() { refreshPcodeDatalist(); resetBarcodeForm(); const s = document.getElementById("bcSearchInput"); if (s) s.value = ""; renderBarcodeModalList(); document.getElementById("barcodeModal").classList.remove("hidden"); }
     function closeBarcodeModal() { stopBarcodeScanner(); document.getElementById("barcodeModal").classList.add("hidden"); }
-    function editBarcodeRow(pcode, unitType = "karton", code = "") {
-      document.getElementById("bcPcode").value = pcode || ""; onBcPcodeInput();
-      if (!document.getElementById("bcPcodename").value) {
-        const found = state.barcodeRows.find(r => String(r.pcode || "").toLowerCase() === String(pcode || "").toLowerCase());
-        if (found) document.getElementById("bcPcodename").value = found.pcodename || "";
-      }
-      document.getElementById("bcUnitType").value = unitType; document.getElementById("bcCode").value = code || ""; document.getElementById("bcCode").focus();
+    function onBcPcodeInput() {
+      const p = document.getElementById("bcPcode").value.trim().toLowerCase();
+      const it = state.items.find(i => i.pcode.toLowerCase() === p);
+      document.getElementById("bcPcodename").value = it ? it.pcodename : "";
     }
-    async function deleteBarcodeUnit(pcode, unitType, barcode) {
-      if (!confirm(`Hapus barcode ${unitType.toUpperCase()} (${barcode}) untuk PCODE ${pcode}?`)) return;
-      try { const res = await callApi("delete_barcode", { pcode, unitType, barcode, subdistNm: state.branchName }); if (res?.status === "error") return showToast(res.message || "Gagal menghapus barcode", true); } catch (_) {}
-      const upPcode = String(pcode || "").toUpperCase();
-      const row = state.barcodeRows.find(r => String(r.pcode || "").toUpperCase() === upPcode);
-      if (row) {
-        if (unitType === "karton") row.karton = ""; if (unitType === "tengah") row.tengah = ""; if (unitType === "pcs") row.pcs = "";
-        if (!row.karton && !row.tengah && !row.pcs) state.barcodeRows = state.barcodeRows.filter(r => String(r.pcode || "").toUpperCase() !== upPcode);
-      }
-      renderBarcodeModalList(); showToast("Barcode dihapus.");
+    function resetBarcodeForm() {
+      document.getElementById("bcPcode").value = ""; document.getElementById("bcPcodename").value = "";
+      document.getElementById("bcCode").value = ""; document.getElementById("bcUnitType").value = "karton";
     }
-    async function deleteBarcodeItem(pcode) {
-      if (!confirm(`Hapus SEMUA barcode untuk PCODE ${pcode}?`)) return;
-      try { const res = await callApi("delete_barcode", { pcode, unitType: "all", subdistNm: state.branchName }); if (res?.status === "error") return showToast(res.message || "Gagal menghapus barcode", true); } catch (_) {}
-      state.barcodeRows = state.barcodeRows.filter(r => String(r.pcode || "").toUpperCase() !== String(pcode || "").toUpperCase());
-      renderBarcodeModalList(); showToast("Data barcode PCODE dihapus.");
+    function editBarcodeRow(pcode) {
+      const target = String(pcode || "").trim().toLowerCase();
+      const row = (state.barcodeRows || []).find(r => String(r.pcode || "").trim().toLowerCase() === target);
+      if (!row) return;
+      document.getElementById("bcPcode").value = row.pcode || "";
+      document.getElementById("bcPcodename").value = row.pcodename || (state.items.find(i => i.pcode.toLowerCase() === target)?.pcodename || "");
+      const unitSel = document.getElementById("bcUnitType"), codeInp = document.getElementById("bcCode");
+      if (row.barcodeKarton) { unitSel.value = "karton"; codeInp.value = row.barcodeKarton; }
+      else if (row.barcodeTengah) { unitSel.value = "tengah"; codeInp.value = row.barcodeTengah; }
+      else if (row.barcodePcs) { unitSel.value = "pcs"; codeInp.value = row.barcodePcs; }
+      else { codeInp.value = ""; }
+      codeInp.focus();
     }
     function renderBarcodeModalList() {
+      const tbody = document.getElementById("barcodeList"); if (!tbody) return;
       const q = (document.getElementById("bcSearchInput")?.value || "").trim().toLowerCase();
-      const list = (state.barcodeRows || []).filter(r => {
+      const rows = (state.barcodeRows || []).filter(r => {
         if (!q) return true;
-        return [r.pcode, r.pcodename, r.karton, r.tengah, r.pcs].some(v => String(v || "").toLowerCase().includes(q));
+        return [r.pcode, r.pcodename, r.barcodeKarton, r.barcodeTengah, r.barcodePcs].some(v => String(v || "").toLowerCase().includes(q));
       });
-      document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
-      const tbody = document.getElementById("barcodeList");
-      if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada data barcode${q ? ` untuk "${escapeHtml(q)}"` : ""}.</td></tr>`; return; }
-      tbody.innerHTML = list.slice(0, 100).map(r => {
-        const pcode = r.pcode || "", pcodeName = r.pcodename || "-";
-        const renderCell = (val, unit) => val ? `<div class="flex items-center gap-1"><button type="button" onclick="editBarcodeRow('${escapeAttr(pcode)}','${unit}','${escapeAttr(val)}')" class="font-mono text-slate-800 hover:text-blue-700 hover:underline">${escapeHtml(val)}</button><button type="button" onclick="deleteBarcodeUnit('${escapeAttr(pcode)}','${unit}','${escapeAttr(val)}')" title="Hapus ${unit}" class="text-red-500 hover:text-red-700 font-bold text-[10px]">✕</button></div>` : `<button type="button" onclick="editBarcodeRow('${escapeAttr(pcode)}','${unit}','')" class="text-[10px] text-slate-400 hover:text-[#e52b27] font-semibold">+ Isi</button>`;
-        return `<tr class="hover:bg-slate-50"><td class="px-2.5 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(pcode)}</td><td class="px-2.5 py-2 text-slate-700">${escapeHtml(pcodeName)}</td><td class="px-2.5 py-2 whitespace-nowrap">${renderCell(r.karton, "karton")}</td><td class="px-2.5 py-2 whitespace-nowrap">${renderCell(r.tengah, "tengah")}</td><td class="px-2.5 py-2 whitespace-nowrap">${renderCell(r.pcs, "pcs")}</td><td class="px-2.5 py-2 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1"><button type="button" onclick="editBarcodeRow('${escapeAttr(pcode)}','karton','${escapeAttr(r.karton || "")}')" class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[10px] font-bold text-slate-700">Edit</button><button type="button" onclick="deleteBarcodeItem('${escapeAttr(pcode)}')" class="px-2 py-0.5 rounded border border-red-200 bg-red-50 hover:bg-red-100 text-[10px] font-bold text-red-700">Hapus</button></div></td></tr>`;
-      }).join("");
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Tidak ada data barcode yang cocok.</td></tr>`; return; }
+      tbody.innerHTML = rows.slice(0, 100).map(r => `<tr class="hover:bg-slate-50">
+        <td class="px-2.5 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.pcode)}</td>
+        <td class="px-2.5 py-2 text-slate-700">${escapeHtml(r.pcodename || "-")}</td>
+        <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodeKarton || "-")}</td>
+        <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodeTengah || "-")}</td>
+        <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodePcs || "-")}</td>
+        <td class="px-2.5 py-2 text-center whitespace-nowrap">
+          <div class="inline-flex items-center gap-1">
+            <button type="button" onclick="editBarcodeRow('${escapeAttr(r.pcode)}')" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">Edit</button>
+            <button type="button" onclick="deleteBarcodeRow('${escapeAttr(r.pcode)}')" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 font-bold">Hapus</button>
+          </div>
+        </td>
+      </tr>`).join("");
     }
     async function saveBarcodeMaster() {
-      const pcode = document.getElementById("bcPcode").value.trim().toUpperCase(), unitType = document.getElementById("bcUnitType").value, barcode = document.getElementById("bcCode").value.trim();
-      if (!pcode || !barcode) return showToast("Isi PCODE dan Barcode", true);
-      const item = state.items.find(i => i.pcode.toUpperCase() === pcode), pcodename = item?.pcodename || document.getElementById("bcPcodename").value.trim().toUpperCase();
-      const res = await callApi("save_barcode", { pcode, pcodename, unitType, barcode, subdistNm: state.branchName });
-      if (res?.status === "error") return showToast(res.message || "Gagal simpan barcode", true);
-      let row = state.barcodeRows.find(r => String(r.pcode || "").toUpperCase() === pcode);
-      if (!row) { row = { pcode, pcodename, karton: "", tengah: "", pcs: "" }; state.barcodeRows.unshift(row); }
-      row[unitType] = barcode;
-      if (!state.barcodeMap[barcode]) state.barcodeMap[barcode] = [];
-      if (!state.barcodeMap[barcode].some(m => String(m.pcode).toUpperCase() === pcode)) state.barcodeMap[barcode].push({ pcode, pcodename, unitType });
-      renderBarcodeModalList(); showToast("Barcode disimpan"); document.getElementById("bcCode").value = "";
+      const pcode = document.getElementById("bcPcode").value.trim(), barcode = document.getElementById("bcCode").value.trim();
+      const unitType = document.getElementById("bcUnitType").value, pcodename = document.getElementById("bcPcodename").value.trim();
+      if (!pcode || !barcode) return showToast("PCODE & barcode wajib diisi", true);
+      const r = await callApi("save_barcode", { pcode, pcodename, unitType, barcode });
+      if (r?.status === "error") return showToast(r.message, true);
+      showToast("Barcode tersimpan"); resetBarcodeForm(); await syncFromServer(false); renderBarcodeModalList();
+    }
+    async function deleteBarcodeRow(pcode) {
+      if (!confirm(`Hapus barcode untuk PCODE ${pcode}?`)) return;
+      await callApi("delete_barcode", { pcode }); await syncFromServer(false); renderBarcodeModalList();
     }
 
-    // === KAMERA SCANNER ===
-    function beepScanOk() { try { if (navigator.vibrate) navigator.vibrate(100); const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = 880; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.08, ctx.currentTime); o.start(); o.stop(ctx.currentTime + 0.08); } catch (_) {} }
-    function updateFlashUI(target) { const s = camSession[target], lbl = document.getElementById(target === "bc" ? "bcFlashLabel" : "mainFlashLabel"), btn = document.getElementById(target === "bc" ? "bcFlashBtn" : "mainFlashBtn"); if (lbl) lbl.textContent = s.flashOn ? "Flash On" : "Flash Off"; if (btn) { btn.classList.toggle("bg-amber-400/90", s.flashOn); btn.classList.toggle("text-slate-950", s.flashOn); btn.classList.toggle("bg-white/15", !s.flashOn); btn.classList.toggle("text-white", !s.flashOn); } }
-    async function toggleCameraFlash(target) { const s = camSession[target]; if (!s.track || !s.active) return showToast("Kamera belum aktif.", true); const caps = s.track.getCapabilities ? s.track.getCapabilities() : {}; if (!caps.torch) return showToast("Perangkat/browser ini tidak mendukung flash kamera.", true); try { s.flashOn = !s.flashOn; await s.track.applyConstraints({ advanced: [{ torch: s.flashOn }] }); updateFlashUI(target); } catch (_) { s.flashOn = false; updateFlashUI(target); showToast("Gagal menyalakan flash.", true); } }
-    async function switchCameraFacing(target) { const s = camSession[target]; s.facingMode = s.facingMode === "environment" ? "user" : "environment"; s.flashOn = false; updateFlashUI(target); await stopCameraScan(target, false); await startCameraScan(target); }
-    function toggleMainScanner() { camSession.main.active ? stopMainScanner() : startCameraScan("main"); }
-    function stopMainScanner() { stopCameraScan("main", true); }
-    function toggleBarcodeScanner() { camSession.bc.active ? stopBarcodeScanner() : startCameraScan("bc"); }
-    function stopBarcodeScanner() { stopCameraScan("bc", true); }
-    async function stopCameraScan(target, hideBox = true) {
-      const s = camSession[target]; s.active = false; s.busy = false; s.flashOn = false; updateFlashUI(target);
+    // === SCANNER ===
+    function toggleMainScanner() { if (camSession.main.active) stopCameraScan("main"); else startCameraScan("main"); }
+    function stopMainScanner() { stopCameraScan("main"); }
+    function toggleBarcodeScanner() { if (camSession.bc.active) stopCameraScan("bc"); else startCameraScan("bc"); }
+    function stopBarcodeScanner() { stopCameraScan("bc"); }
+    function updateFlashUi(mode) {
+      const lbl = document.getElementById(mode === "bc" ? "bcFlashLabel" : "mainFlashLabel");
+      const btn = document.getElementById(mode === "bc" ? "bcFlashBtn" : "mainFlashBtn");
+      const isOn = camSession[mode].flashOn;
+      if (lbl) lbl.textContent = isOn ? "Flash On" : "Flash Off";
+      if (btn) btn.className = isOn
+        ? "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-amber-400 text-slate-950 border border-amber-300 text-xs font-extrabold active:scale-95 transition"
+        : "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition";
+    }
+    async function toggleCameraFlash(mode) {
+      const s = camSession[mode];
+      if (!s || !s.track || typeof s.track.applyConstraints !== "function") return showToast("Flash/torch tidak didukung di perangkat/kamera ini.", true);
+      try {
+        const caps = typeof s.track.getCapabilities === "function" ? s.track.getCapabilities() : {};
+        if (caps && caps.torch === false) return showToast("Kamera ini tidak memiliki fitur flash.", true);
+        const next = !s.flashOn; await s.track.applyConstraints({ advanced: [{ torch: next }] }); s.flashOn = next; updateFlashUi(mode);
+      } catch (_) { showToast("Tidak dapat mengaktifkan flash pada kamera ini.", true); }
+    }
+    async function switchCameraFacing(mode) {
+      const s = camSession[mode]; s.facingMode = s.facingMode === "environment" ? "user" : "environment";
+      if (s.active) { stopCameraScan(mode); await startCameraScan(mode); }
+    }
+    function stopCameraScan(mode) {
+      const s = camSession[mode]; s.active = false; s.busy = false; s.flashOn = false; updateFlashUi(mode);
       if (s.timerId) { clearInterval(s.timerId); s.timerId = null; }
       if (s.zxingControls) { try { s.zxingControls.stop(); } catch (_) {} s.zxingControls = null; }
-      if (s.stream) { try { s.stream.getTracks().forEach(t => t.stop()); } catch (_) {} s.stream = null; s.track = null; }
-      const v = document.getElementById(target === "bc" ? "bcScannerVideo" : "scannerVideo"); if (v) v.srcObject = null;
-      if (hideBox) document.getElementById(target === "bc" ? "bcScannerBox" : "scannerBox")?.classList.add("hidden");
+      if (s.track) { try { s.track.applyConstraints({ advanced: [{ torch: false }] }); } catch (_) {} s.track = null; }
+      if (s.stream) { try { s.stream.getTracks().forEach(t => t.stop()); } catch (_) {} s.stream = null; }
+      document.getElementById(mode === "bc" ? "bcScannerBox" : "scannerBox")?.classList.add("hidden");
     }
-    async function startCameraScan(target) {
-      await stopCameraScan(target === "bc" ? "main" : "bc", true);
-      const s = camSession[target], box = document.getElementById(target === "bc" ? "bcScannerBox" : "scannerBox"), video = document.getElementById(target === "bc" ? "bcScannerVideo" : "scannerVideo"), statusEl = document.getElementById(target === "bc" ? "bcScannerStatus" : "mainScannerStatus");
-      box.classList.remove("hidden"); s.active = true; if (statusEl) statusEl.textContent = "Membuka kamera...";
+    async function startCameraScan(mode) {
+      stopCameraScan(mode);
+      const box = document.getElementById(mode === "bc" ? "bcScannerBox" : "scannerBox");
+      const video = document.getElementById(mode === "bc" ? "bcScannerVideo" : "scannerVideo");
+      const statusEl = document.getElementById(mode === "bc" ? "bcScannerStatus" : "mainScannerStatus");
+      box.classList.remove("hidden");
+      if (statusEl) statusEl.textContent = "Membuka kamera...";
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (statusEl) statusEl.textContent = "Kamera tidak didukung di browser ini. Gunakan tombol Foto."; return;
+      }
+      const s = camSession[mode];
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: s.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-        if (!s.active) { stream.getTracks().forEach(t => t.stop()); return; }
-        s.stream = stream; s.track = stream.getVideoTracks()[0] || null; video.srcObject = stream; await video.play();
+        let stream;
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: s.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+        catch (_) { stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+        s.stream = stream; s.track = stream.getVideoTracks()[0] || null; s.active = true; s.flashOn = false; updateFlashUi(mode);
+        video.srcObject = stream; await video.play();
         if (statusEl) statusEl.textContent = "Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)";
         if ("BarcodeDetector" in window) {
-          const detector = new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","qr_code","codabar"] });
-          s.timerId = setInterval(async () => { if (!s.active || s.busy || video.readyState < 2) return; s.busy = true; try { const codes = await detector.detect(video); if (codes?.length && codes[0].rawValue) { const val = codes[0].rawValue.trim(); beepScanOk(); await stopCameraScan(target, true); handleScannedCode(val, target); } } catch (_) {} finally { s.busy = false; } }, 180);
+          let formats = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "code_93", "itf", "qr_code", "codabar"];
+          if (typeof window.BarcodeDetector.getSupportedFormats === "function") {
+            try { const supported = await window.BarcodeDetector.getSupportedFormats(); if (Array.isArray(supported) && supported.length) formats = supported; } catch (_) {}
+          }
+          const detector = new window.BarcodeDetector({ formats });
+          s.timerId = setInterval(async () => {
+            if (!s.active || s.busy || video.readyState < 2) return;
+            s.busy = true;
+            try { const codes = await detector.detect(video); if (codes && codes.length && codes[0].rawValue) { const val = String(codes[0].rawValue).trim(); stopCameraScan(mode); onBarcodeDetected(val, mode); } }
+            catch (_) {} finally { s.busy = false; }
+          }, 160);
           return;
         }
         const reader = getZxingReader();
         if (reader) {
-          s.zxingControls = await reader.decodeFromStream(stream, video, (result) => { if (!s.active || !result) return; const val = (result.getText ? result.getText() : String(result)).trim(); if (val) { beepScanOk(); stopCameraScan(target, true); handleScannedCode(val, target); } });
-        } else if (statusEl) statusEl.textContent = "Scanner tidak tersedia di browser ini. Gunakan tombol Foto.";
+          s.zxingControls = await reader.decodeFromStream(stream, video, (result) => {
+            if (result && s.active) { const val = String(result.getText() || "").trim(); if (val) { stopCameraScan(mode); onBarcodeDetected(val, mode); } }
+          });
+          return;
+        }
+        if (statusEl) statusEl.textContent = "Scanner otomatis belum tersedia. Gunakan tombol Foto.";
       } catch (err) {
-        if (statusEl) statusEl.textContent = "Gagal membuka kamera: " + (err.message || err);
-        showToast("Izin kamera ditolak atau tidak tersedia.", true);
+        if (statusEl) statusEl.textContent = "Gagal akses kamera: " + (err.message || err);
+        showToast("Gagal akses kamera. Pastikan izin kamera diizinkan.", true);
       }
     }
-    async function scanFromPhotoFile(ev, target) {
+    async function scanFromPhotoFile(ev, mode) {
       const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      const url = URL.createObjectURL(f);
       try {
-        const url = URL.createObjectURL(f), img = new Image(); img.src = url;
-        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
-        let found = "";
-        if ("BarcodeDetector" in window) { try { const det = new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","qr_code","codabar"] }); const c = await det.detect(img); if (c?.length && c[0].rawValue) found = c[0].rawValue.trim(); } catch (_) {} }
-        if (!found) { const reader = getZxingReader(); if (reader) { try { const res = await reader.decodeFromImageElement(img); found = (res?.getText ? res.getText() : String(res || "")).trim(); } catch (_) {} } }
-        URL.revokeObjectURL(url);
-        if (!found) return showToast("Barcode tidak terbaca dari foto.", true);
-        beepScanOk(); await stopCameraScan(target, true); handleScannedCode(found, target);
-      } catch (_) { showToast("Gagal membaca gambar barcode.", true); }
+        let code = "";
+        if ("BarcodeDetector" in window) {
+          const bmp = await createImageBitmap(f);
+          const formats = typeof window.BarcodeDetector.getSupportedFormats === "function" ? await window.BarcodeDetector.getSupportedFormats() : ["ean_13", "ean_8", "code_128", "code_39", "itf", "qr_code"];
+          const det = new window.BarcodeDetector({ formats }); const res = await det.detect(bmp);
+          if (res && res[0] && res[0].rawValue) code = String(res[0].rawValue).trim();
+        }
+        if (!code && getZxingReader()) {
+          const img = new Image(); img.src = url; await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+          const r = await getZxingReader().decodeFromImageElement(img); if (r && r.getText()) code = String(r.getText()).trim();
+        }
+        if (!code) return showToast("Barcode tidak terbaca dari foto. Coba foto lebih dekat/terang.", true);
+        stopCameraScan(mode); onBarcodeDetected(code, mode);
+      } catch (_) { showToast("Barcode tidak terbaca dari foto.", true); }
+      finally { URL.revokeObjectURL(url); }
     }
-    function handleScannedCode(code, target) {
-      const clean = String(code || "").trim(); if (!clean) return;
-      if (target === "bc") { document.getElementById("bcCode").value = clean; showToast(`Barcode terbaca: ${clean}`); return; }
-      const matches = state.barcodeMap[clean] || [];
-      if (matches.length === 1) { openReviewView(matches[0].pcode); showToast(`Ditemukan: ${matches[0].pcode}`); return; }
-      if (matches.length > 1) {
-        const box = document.getElementById("scanPickBox"), list = document.getElementById("scanPickList");
-        document.getElementById("scanPickTitle").textContent = `Barcode "${clean}" cocok dengan ${matches.length} produk:`;
-        list.innerHTML = matches.map(m => `<button type="button" onclick="document.getElementById('scanPickBox').classList.add('hidden');openReviewView('${escapeAttr(m.pcode)}')" class="px-2.5 py-1 rounded bg-white border border-amber-400 font-bold text-amber-950 hover:bg-amber-100">${escapeHtml(m.pcode)} — ${escapeHtml(m.pcodename || "")}</button>`).join("");
-        box.classList.remove("hidden"); return;
+    function onBarcodeDetected(code, mode) {
+      if (navigator.vibrate) try { navigator.vibrate(60); } catch (_) {}
+      if (mode === "bc") { document.getElementById("bcCode").value = code; showToast(`Barcode: ${code}`); return; }
+      const rawCode = String(code || "").trim(), clean = rawCode.toLowerCase();
+      const mappedPcodes = Array.isArray(state.barcodeMap?.[clean]) ? state.barcodeMap[clean] : (Array.isArray(state.barcodeMap?.[rawCode]) ? state.barcodeMap[rawCode] : null);
+      let matches = [];
+      if (mappedPcodes && mappedPcodes.length) {
+        const set = new Set(mappedPcodes.map(p => String(p).toLowerCase())); matches = state.items.filter(i => set.has(i.pcode.toLowerCase()));
+      } else {
+        matches = state.items.filter(i => i.pcode.toLowerCase() === clean || i.pcodename.toLowerCase().includes(clean));
       }
-      const byPcode = state.items.find(i => i.pcode.toLowerCase() === clean.toLowerCase());
-      if (byPcode) { openReviewView(byPcode.pcode); showToast(`Ditemukan: ${byPcode.pcode}`); }
-      else { document.getElementById("searchBar").classList.remove("hidden"); document.getElementById("searchInput").value = clean; renderItemList(); showToast(`Barcode "${clean}" belum terdaftar.`, true); }
+      if (matches.length === 1) { openReviewView(matches[0].pcode); showToast(`Ditemukan: ${matches[0].pcode}`); }
+      else if (matches.length > 1) {
+        const box = document.getElementById("scanPickBox"), list = document.getElementById("scanPickList");
+        document.getElementById("scanPickTitle").textContent = `Barcode ${rawCode} cocok ${matches.length} PCODE:`;
+        list.innerHTML = matches.map(m => `<button type="button" onclick="document.getElementById('scanPickBox').classList.add('hidden');openReviewView('${escapeAttr(m.pcode)}')" class="px-2.5 py-1.5 rounded bg-white border border-amber-300 text-amber-950 font-bold hover:bg-amber-100">${escapeHtml(m.pcode)} - ${escapeHtml(m.pcodename)}</button>`).join("");
+        box.classList.remove("hidden");
+      } else {
+        document.getElementById("searchBar").classList.remove("hidden"); document.getElementById("searchInput").value = rawCode; renderItemList(); showToast(`Barcode tidak ditemukan: ${rawCode}`, true);
+      }
     }
 
-    (function init() {
+    function downloadBlob(content, name, mime) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = name; a.click(); }
+
+    document.addEventListener("DOMContentLoaded", async () => {
       renderEliteLogoSvg("loginLogoWrap"); renderEliteLogoSvg("drawerLogoWrap"); applyButtonIcons();
-      callApi("auth_bootstrap").then(d => {
-        if (Array.isArray(d?.branches)) setBranchList(d.branches);
-        if (Array.isArray(d?.branchSubbranchList)) setBranchSubbranchList(d.branchSubbranchList);
-        if (d?.spreadsheetMap && typeof d.spreadsheetMap === "object") state.spreadsheetMap = { ...state.spreadsheetMap, ...d.spreadsheetMap };
-        if (typeof d?.masterSpreadsheetTxt === "string" && d.masterSpreadsheetTxt.trim()) state.spreadsheetMap = { ...state.spreadsheetMap, ...parseMasterSpreadsheetTxt(d.masterSpreadsheetTxt) };
-      }).catch(() => {});
+      try {
+        const boot = await callApi("auth_bootstrap");
+        if (Array.isArray(boot?.branches)) setBranchList(boot.branches);
+        if (Array.isArray(boot?.branchSubbranchList)) setBranchSubbranchList(boot.branchSubbranchList);
+        if (boot?.spreadsheetMap && typeof boot.spreadsheetMap === "object") state.spreadsheetMap = { ...state.spreadsheetMap, ...boot.spreadsheetMap };
+      } catch (_) {}
       const s = loadValidSession();
       if (s) {
-        state.user = s.user;
-        state.user.isSuperUser = Boolean(s.user?.isSuperUser);
-        state.allowedCabang = Array.isArray(s.allowedCabang) ? s.allowedCabang : (s.user?.cabang ? [s.user.cabang] : []);
-        state.branchName = s.branchName || state.allowedCabang[0] || s.user?.cabang || "";
-        state.opnameType = s.opnameType || "HARIAN";
+        state.user = { ...s.user, isSuperUser: Boolean(s.user?.isSuperUser) };
+        state.allowedCabang = Array.isArray(s.allowedCabang) ? s.allowedCabang : (state.user.cabang ? [state.user.cabang] : []);
+        state.branchName = s.branchName || state.user.cabang || "";
         state.gd = s.gd || "";
+        state.opnameType = canSelectOpnameType() ? (s.opnameType || "HARIAN") : "HARIAN";
+        state.pendingOpnameType = state.opnameType;
+        state.pendingBranch = state.branchName;
         if (state.gd) enterApp(); else openGdSelectModal();
       }
-      document.addEventListener("click", (e) => {
-        if (!e.target.closest("#branchSearchInput") && !e.target.closest("#branchDropdown")) document.getElementById("branchDropdown")?.classList.add("hidden");
-      });
-    })();
+    });
   </script>
 </body>
 </html>
