@@ -246,43 +246,57 @@
     </div>
   </section>
 
-  <!-- MODAL PILIH SESI (CABANG, JENIS OPNAME, GUDANG) -->
+  <!-- MODAL PILIH SESI (TERPISAH: LANGKAH 1 PILIH CABANG, LANGKAH 2 PILIH JENIS OPNAME & GD) -->
   <div id="gdSelectModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
       <div class="bg-[#e52b27] text-white px-4 py-3 flex items-center justify-between shrink-0">
         <div class="min-w-0">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-red-100">PILIH SESI OPNAME</div>
+          <div id="gdModalStepLabel" class="text-[10px] font-bold uppercase tracking-wider text-red-100">PILIH SESI OPNAME</div>
           <h3 id="gdModalBranchLabel" class="text-sm font-extrabold truncate">CABANG</h3>
         </div>
         <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-100 hover:text-white shrink-0 ml-2">Keluar</button>
       </div>
-      <div class="p-4 space-y-3 overflow-y-auto flex-1 text-xs">
-        <!-- JENIS OPNAME -->
-        <div id="sessionOpnameTypeSection" class="hidden space-y-1.5">
-          <label class="block text-[11px] font-extrabold text-slate-700 uppercase">Jenis Opname</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnTypeHarian" onclick="selectSessionOpnameType('HARIAN')" class="py-2 px-3 rounded-md border text-xs font-extrabold border-[#e52b27] bg-red-50 text-[#b91c1c]">Opname Harian</button>
-            <button type="button" id="btnTypeAudit" onclick="selectSessionOpnameType('AUDIT')" class="py-2 px-3 rounded-md border text-xs font-extrabold border-slate-200 text-slate-700 hover:bg-slate-50">Opname Audit</button>
-          </div>
-        </div>
 
-        <!-- PILIH CABANG (DENGAN SEARCH) -->
-        <div id="sessionBranchSection" class="hidden space-y-1.5">
+      <!-- LANGKAH 1: PILIH CABANG (KHUSUS AOM / BOM / ROM / ADMIN) -->
+      <div id="sessionStepBranch" class="hidden p-4 space-y-3 overflow-y-auto flex-1 text-xs">
+        <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label for="sessionBranchSearch" class="block text-[11px] font-extrabold text-slate-700 uppercase">Pilih Cabang</label>
+            <label for="sessionBranchSearch" class="block text-[11px] font-extrabold text-slate-700 uppercase">Pilih Cabang Terlebih Dahulu</label>
             <span id="sessionBranchCount" class="text-[10px] font-semibold text-slate-500">0 cabang</span>
           </div>
           <div class="flex items-center gap-1.5">
             <input id="sessionBranchSearch" type="text" placeholder="Cari cabang..." oninput="renderSessionBranchList()" class="flex-1 min-w-0 px-2.5 py-2 rounded border border-slate-300 text-xs focus:outline-none focus:border-[#e52b27]" />
             <button type="button" onclick="renderSessionBranchList()" class="px-3 py-2 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold shrink-0">Cari</button>
           </div>
-          <div id="sessionBranchList" class="space-y-1 max-h-40 overflow-y-auto border border-slate-200 rounded-md p-1.5 bg-slate-50/70"></div>
+          <div id="sessionBranchList" class="space-y-1 max-h-64 overflow-y-auto border border-slate-200 rounded-md p-1.5 bg-slate-50/70"></div>
+        </div>
+        <button type="button" onclick="proceedToGdStep()" id="btnNextToGd" class="w-full py-2.5 rounded bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold">Lanjut Pilih Jenis Opname &amp; GD →</button>
+      </div>
+
+      <!-- LANGKAH 2: PILIH JENIS OPNAME & GUDANG (GD) -->
+      <div id="sessionStepGd" class="hidden p-4 space-y-3 overflow-y-auto flex-1 text-xs">
+        <!-- INFO CABANG TERPILIH (DENGAN TOMBOL UBAH UNTUK AOM/BOM/ROM/ADMIN) -->
+        <div id="sessionSelectedBranchBar" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-slate-50 border border-slate-200">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Cabang Terpilih</div>
+            <div id="sessionSelectedBranchText" class="text-xs font-extrabold text-slate-900 truncate">-</div>
+          </div>
+          <button type="button" onclick="backToBranchStep()" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 shrink-0">Ubah</button>
         </div>
 
-        <!-- CABANG READ-ONLY (UNTUK AOS / ROLE GUDANG) -->
+        <!-- CABANG READ-ONLY (UNTUK AOS / KEPALA GUDANG / CHECKER / HELPER) -->
         <div id="sessionBranchReadOnly" class="hidden space-y-1">
           <label class="block text-[11px] font-extrabold text-slate-700 uppercase">Cabang</label>
           <input id="sessionBranchReadOnlyInput" type="text" disabled class="w-full px-3 py-2 rounded border border-slate-200 bg-slate-100 text-slate-600 font-bold text-xs cursor-not-allowed" />
+        </div>
+
+        <!-- JENIS OPNAME (DISEMBUNYIKAN UNTUK KEPALA GUDANG, CHECKER, HELPER) -->
+        <div id="sessionOpnameTypeSection" class="hidden space-y-1.5">
+          <label class="block text-[11px] font-extrabold text-slate-700 uppercase">Jenis Opname</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnTypeHarian" onclick="selectSessionOpnameType('HARIAN')" class="py-2 px-3 rounded-md border text-xs font-extrabold border-[#e52b27] bg-red-50 text-[#b91c1c]">Opname Harian</button>
+            <button type="button" id="btnTypeAudit" onclick="selectSessionOpnameType('AUDIT')" class="py-2 px-3 rounded-md border text-xs font-extrabold border-slate-200 text-slate-700 hover:bg-slate-50">Opname Audit</button>
+          </div>
         </div>
 
         <!-- PILIH GUDANG (GD) DENGAN SEARCH & URUT ABJAD W DULU -->
@@ -305,7 +319,11 @@
             <input type="file" accept=".txt,.csv" class="hidden" onchange="handleGdModalEdiUpload(event)" />
           </label>
         </div>
-        <button type="button" onclick="confirmGdSelection()" id="btnConfirmGd" class="w-full py-2.5 rounded bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold">Mulai Opname</button>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" id="btnBackToBranch" onclick="backToBranchStep()" class="hidden px-3 py-2.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold shrink-0">← Kembali</button>
+          <button type="button" onclick="confirmGdSelection()" id="btnConfirmGd" class="flex-1 py-2.5 rounded bg-[#e52b27] hover:bg-red-700 text-white text-sm font-extrabold">Mulai Opname</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1914,7 +1932,7 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
         saveSession(state.user, state.branchName, "", state.opnameType, state.allowedCabang);
         state.warehouses = sortWarehousesWFirst(Array.isArray(res.warehouses) ? res.warehouses : []);
 
-        // Semua user termasuk Kepala Gudang, Checker, dan Helper diarahkan ke modal pilih gudang
+        // Buka modal pilih sesi (terpisah cabang & GD untuk AOM/BOM/ROM/ADMIN; langsung GD untuk Kepala Gudang/Checker/Helper)
         openGdSelectModal();
       } catch (e) { setAuthFeedback("Error login: " + (e.message || e), true); }
       finally { state.isBusy = false; document.getElementById("btnLogin").disabled = false; }
@@ -1993,7 +2011,7 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       syncFromServer(false);
     }
 
-    // === MODAL PILIH SESI (CABANG, JENIS OPNAME, GD) ===
+    // === MODAL PILIH SESI TERPISAH (LANGKAH 1: CABANG -> LANGKAH 2: JENIS OPNAME & GD) ===
     function selectSessionOpnameType(type) {
       const t = String(type || "HARIAN").toUpperCase() === "AUDIT" ? "AUDIT" : "HARIAN";
       state.pendingOpnameType = canSelectOpnameType() ? t : "HARIAN";
@@ -2001,6 +2019,7 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       const btnA = document.getElementById("btnTypeAudit");
       if (btnH) btnH.className = `py-2 px-3 rounded-md border text-xs font-extrabold ${state.pendingOpnameType === "HARIAN" ? "border-[#e52b27] bg-red-50 text-[#b91c1c]" : "border-slate-200 text-slate-700 hover:bg-slate-50"}`;
       if (btnA) btnA.className = `py-2 px-3 rounded-md border text-xs font-extrabold ${state.pendingOpnameType === "AUDIT" ? "border-amber-600 bg-amber-50 text-amber-900" : "border-slate-200 text-slate-700 hover:bg-slate-50"}`;
+      renderGdModalOptions(state.warehouses);
     }
 
     function getSessionBranchListSource() {
@@ -2029,48 +2048,99 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
         : `<div class="p-2 text-center text-slate-400">Cabang tidak ditemukan.</div>`;
     }
 
-    async function selectSessionBranch(branch) {
+    function selectSessionBranch(branch) {
       state.pendingBranch = branch;
+      state.pendingGd = "";
       document.getElementById("gdModalBranchLabel").textContent = `CABANG: ${branch || "-"}`;
       renderSessionBranchList();
+    }
+
+    function showSessionStep(step) {
+      const isBranchStep = step === "branch";
+      const allowBranchSelect = canSelectBranchInSession();
+      const allowOpnameType = canSelectOpnameType();
+
+      document.getElementById("sessionStepBranch")?.classList.toggle("hidden", !isBranchStep);
+      document.getElementById("sessionStepGd")?.classList.toggle("hidden", isBranchStep);
+
+      const stepLbl = document.getElementById("gdModalStepLabel");
+      const branchLbl = document.getElementById("gdModalBranchLabel");
+
+      if (isBranchStep) {
+        if (stepLbl) stepLbl.textContent = "LANGKAH 1 / 2 • PILIH CABANG";
+        if (branchLbl) branchLbl.textContent = state.pendingBranch ? `CABANG: ${state.pendingBranch}` : "PILIH CABANG";
+        renderSessionBranchList();
+      } else {
+        if (stepLbl) {
+          stepLbl.textContent = allowBranchSelect
+            ? "LANGKAH 2 / 2 • JENIS OPNAME & GD"
+            : (allowOpnameType ? "PILIH JENIS OPNAME & GD" : "PILIH GUDANG (GD)");
+        }
+        if (branchLbl) branchLbl.textContent = `CABANG: ${state.pendingBranch || state.branchName || "-"}`;
+
+        document.getElementById("sessionSelectedBranchBar")?.classList.toggle("hidden", !allowBranchSelect);
+        document.getElementById("btnBackToBranch")?.classList.toggle("hidden", !allowBranchSelect);
+        const selText = document.getElementById("sessionSelectedBranchText");
+        if (selText) selText.textContent = state.pendingBranch || state.branchName || "-";
+
+        document.getElementById("sessionBranchReadOnly")?.classList.toggle("hidden", allowBranchSelect);
+        if (!allowBranchSelect) {
+          const roInp = document.getElementById("sessionBranchReadOnlyInput");
+          if (roInp) roInp.value = state.pendingBranch || state.branchName || "-";
+        }
+
+        document.getElementById("sessionOpnameTypeSection")?.classList.toggle("hidden", !allowOpnameType);
+      }
+    }
+
+    async function proceedToGdStep() {
+      if (!state.pendingBranch) {
+        return showToast("Pilih cabang terlebih dahulu.", true);
+      }
+      const gSearch = document.getElementById("gdSearchInput");
+      if (gSearch) gSearch.value = "";
       state.pendingGd = "";
+      showSessionStep("gd");
+      renderGdModalOptions([]);
       try {
-        const r = await callApi("warehouses", { subdistNm: branch, opnameType: state.pendingOpnameType });
+        const r = await callApi("warehouses", { subdistNm: state.pendingBranch, opnameType: state.pendingOpnameType });
         if (Array.isArray(r?.warehouses)) renderGdModalOptions(r.warehouses);
       } catch (_) {}
+    }
+
+    function backToBranchStep() {
+      if (!canSelectBranchInSession()) return;
+      showSessionStep("branch");
     }
 
     async function openGdSelectModal() {
       applyRoleAndWhVisibility();
       const allowOpnameType = canSelectOpnameType();
       const allowBranchSelect = canSelectBranchInSession();
-      const showBranchReadOnly = !allowBranchSelect;
 
       state.pendingOpnameType = allowOpnameType ? (state.opnameType || "HARIAN") : "HARIAN";
       const branchSource = getSessionBranchListSource();
       state.pendingBranch = state.branchName || branchSource[0] || state.user.cabang || "";
       state.pendingGd = state.gd || "";
 
-      document.getElementById("sessionOpnameTypeSection")?.classList.toggle("hidden", !allowOpnameType);
-      document.getElementById("sessionBranchSection")?.classList.toggle("hidden", !allowBranchSelect);
-      document.getElementById("sessionBranchReadOnly")?.classList.toggle("hidden", !showBranchReadOnly);
-      if (showBranchReadOnly) {
-        const roInp = document.getElementById("sessionBranchReadOnlyInput");
-        if (roInp) roInp.value = state.pendingBranch;
-      }
-
       const bSearch = document.getElementById("sessionBranchSearch"); if (bSearch) bSearch.value = "";
       const gSearch = document.getElementById("gdSearchInput"); if (gSearch) gSearch.value = "";
 
       selectSessionOpnameType(state.pendingOpnameType);
-      if (allowBranchSelect) renderSessionBranchList();
-
       document.getElementById("gdSelectModal").classList.remove("hidden");
-      renderGdModalOptions(state.warehouses);
-      try {
-        const r = await callApi("warehouses", { subdistNm: state.pendingBranch, opnameType: state.pendingOpnameType });
-        if (Array.isArray(r?.warehouses)) renderGdModalOptions(r.warehouses);
-      } catch (_) {}
+
+      if (allowBranchSelect) {
+        // AOM / BOM / ROM / ADMIN: Pilih cabang dulu di Langkah 1
+        showSessionStep("branch");
+      } else {
+        // AOS: Jenis Opname + GD | Kepala Gudang, Checker, Helper: Langsung pilih GD saja
+        showSessionStep("gd");
+        renderGdModalOptions(state.warehouses);
+        try {
+          const r = await callApi("warehouses", { subdistNm: state.pendingBranch, opnameType: state.pendingOpnameType });
+          if (Array.isArray(r?.warehouses)) renderGdModalOptions(r.warehouses);
+        } catch (_) {}
+      }
     }
 
     function renderGdModalOptions(list) {
@@ -2654,88 +2724,36 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
     function exportGabunganXls() {
       if (!canDownloadData()) return showToast("Akses ditolak.", true);
       if (!state.items.length) return showToast("Tidak ada data.", true);
-      const header = ["PCODE","PCODENAME","DIVISI","CONV_KRT","CONV_TGH","STOCK_PCS","FISIK_KRT","FISIK_TGH","FISIK_PCS","DOC_MASUK_KRT","DOC_MASUK_TGH","DOC_MASUK_PCS","DOC_KELUAR_KRT","DOC_KELUAR_TGH","DOC_KELUAR_PCS","SELISIH","AGING","TANGGAL","USER","CABANG","GD"];
-      const rows = state.items.map(it => {
+      const header = ["PCODE","PCODENAME","DIVISI","CONV_KRT","CONV_TGH","STOCK_PCS","FISIK_KRT","FISIK_TGH","FISIK_PCS","DOC_MASUK_KRT","DOC_MASUK_TGH","DOC_MASUK_PCS","DOC_KELUAR_KRT","DOC_KELUAR_TGH","DOC_KELUAR_PCS","SELISIH_NETTO_KRT/TGH/PCS","AGING_SUMMARY","TANGGAL","JAM","JENIS_OPNAME"];
+      const data = state.items.map(it => {
+        const docs = isWh01Active() ? getDocTotalsForPcode(it.pcode) : { masuk:{karton:0,tengah:0,kecil:0}, keluar:{karton:0,tengah:0,kecil:0} };
         const sel = computeSelisihInfo(it);
-        const docs = isWh01Active() ? getDocTotalsForPcode(it.pcode) : { masuk: { karton:0,tengah:0,kecil:0 }, keluar: { karton:0,tengah:0,kecil:0 } };
-        const ag = isWh01Active() ? state.agingRows.filter(r => r.pcode.toUpperCase() === it.pcode.toUpperCase()).map(r => `${r.periode}/${r.tahun} (${r.qty})`).join("; ") : "";
-        return [it.pcode, it.pcodename, normalizeDivLabel(it.divisiFilter || it.divisiName), it.convUnit3, it.convUnit2, it.stock, it.kartonFisik, it.tengahFisik, it.kecilFisik, docs.masuk.karton, docs.masuk.tengah, docs.masuk.kecil, docs.keluar.karton, docs.keluar.tengah, docs.keluar.kecil, sel.raw, ag, it.tanggal || state.activeDate, state.user.nama, state.branchName, state.gd];
+        const ag = isWh01Active() ? state.agingRows.filter(r => r.pcode.toUpperCase() === it.pcode.toUpperCase()).map(r => `${r.periode}/${r.tahun}:${r.qty}`).join("; ") : "";
+        return [it.pcode, it.pcodename, normalizeDivLabel(it.divisiFilter || it.divisiName), it.convUnit3||1, it.convUnit2||1, parseStockNumber(it.stock), evalSafeExpr(it.kartonFisik), evalSafeExpr(it.tengahFisik), evalSafeExpr(it.kecilFisik), docs.masuk.karton, docs.masuk.tengah, docs.masuk.kecil, docs.keluar.karton, docs.keluar.tengah, docs.keluar.kecil, sel.raw, ag, it.tanggal || state.activeDate, it.jam || "", state.opnameType];
       });
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([header].concat(rows)), `LAPORAN_${state.opnameType}`);
-      if (isWh01Active()) {
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["TGL","DOK","NO","PCODE","NAMA","KRT","TGH","PCS"]].concat(getTodayDocs("MASUK").map(r=>[r.tanggal,r.namaDokumen,r.noDokumen,r.pcode,r.pcodename,r.karton,r.tengah,r.kecil]))), "DOK_MASUK");
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["TGL","DOK","NO","PCODE","NAMA","KRT","TGH","PCS"]].concat(getTodayDocs("KELUAR").map(r=>[r.tanggal,r.namaDokumen,r.noDokumen,r.pcode,r.pcodename,r.karton,r.tengah,r.kecil]))), "DOK_KELUAR");
-      }
-      XLSX.writeFile(wb, `LAPORAN_${state.opnameType}_${state.branchName}_${state.gd}_${state.activeDate || todayStr()}.xlsx`);
+      const ws = XLSX.utils.aoa_to_sheet([header].concat(data));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "GABUNGAN");
+      XLSX.writeFile(wb, `LSO_${state.opnameType}_${state.branchName}_${state.gd}_${state.activeDate || todayStr()}.xlsx`);
     }
 
     function exportKksoPdf() {
       if (!canDownloadData()) return showToast("Akses ditolak.", true);
-      if (!state.items.length) return showToast("Tidak ada data.", true);
-      const tgl = state.activeDate || todayStr();
-      const sortedItems = state.items.slice().sort((a, b) => {
-        const dA = normalizeDivLabel(a.divisiFilter || a.divisiName), dB = normalizeDivLabel(b.divisiFilter || b.divisiName);
-        if (dA !== dB) return dA.localeCompare(dB);
-        return String(a.pcode || "").localeCompare(String(b.pcode || ""));
-      });
-      const rowsHtml = sortedItems.map((it, idx) => {
-        const c3 = Math.max(1, parseStockNumber(it.convUnit3) || 1), c2 = Math.max(1, parseStockNumber(it.convUnit2) || 1);
-        const sysKtp = convertPcsToKtp(parseStockNumber(it.stock), c3, c2);
-        const fisK = String(it.kartonFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.kartonFisik)) : "";
-        const fisT = String(it.tengahFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.tengahFisik)) : "";
-        const fisP = String(it.kecilFisik || "").trim() ? formatDotNumber(evalSafeExpr(it.kecilFisik)) : "";
-        const sel = hasAnyFisikInput(it) ? computeSelisihInfo(it).raw : "";
-        const ag = isWh01Active() ? state.agingRows.filter(r => r.pcode.toUpperCase() === it.pcode.toUpperCase()).map(r => `${r.periode}/${r.tahun}(${r.qty})`).join(", ") : "";
-        const ket = []; if (ag) ket.push(`Aging: ${ag}`);
-        if (isWh01Active()) {
-          const docs = getDocTotalsForPcode(it.pcode);
-          if (docs.masuk.karton || docs.masuk.tengah || docs.masuk.kecil) ket.push(`In:${docs.masuk.karton}/${docs.masuk.tengah}/${docs.masuk.kecil}`);
-          if (docs.keluar.karton || docs.keluar.tengah || docs.keluar.kecil) ket.push(`Out:${docs.keluar.karton}/${docs.keluar.tengah}/${docs.keluar.kecil}`);
-        }
-        return `<tr>
-          <td class="c">${idx + 1}</td><td class="mono">${escapeHtml(it.pcode)}</td><td>${escapeHtml(it.pcodename)}</td>
-          <td class="c">${escapeHtml(normalizeDivLabel(it.divisiFilter || it.divisiName))}</td>
-          <td class="r">${formatDotNumber(sysKtp.karton)}</td><td class="r">${formatDotNumber(sysKtp.tengah)}</td><td class="r">${formatDotNumber(sysKtp.kecil)}</td>
-          <td class="r">${fisK}</td><td class="r">${fisT}</td><td class="r">${fisP}</td>
-          <td class="c mono">${escapeHtml(sel)}</td><td>${escapeHtml(ket.join(" | "))}</td>
-        </tr>`;
+      if (!state.items.length) return showToast("Belum ada data item.", true);
+      const rows = state.items.map((it, idx) => {
+        const sel = computeSelisihInfo(it);
+        return `<tr><td>${idx+1}</td><td style="font-family:monospace">${escapeHtml(it.pcode)}</td><td>${escapeHtml(it.pcodename)}</td><td>${escapeHtml(normalizeDivLabel(it.divisiFilter || it.divisiName))}</td><td style="text-align:right">${escapeHtml(it.kartonFisik || "")}</td><td style="text-align:right">${escapeHtml(it.tengahFisik || "")}</td><td style="text-align:right">${escapeHtml(it.kecilFisik || "")}</td><td style="text-align:right;font-family:monospace">${escapeHtml(sel.raw)}</td></tr>`;
       }).join("");
       const win = window.open("", "_blank");
       if (!win) return showToast("Popup diblokir browser. Izinkan popup untuk cetak PDF.", true);
-      win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>KKSO ${state.opnameType} - ${escapeHtml(state.branchName)} - ${escapeHtml(state.gd)}</title>
-      <style>
-        @page { size: A4 landscape; margin: 10mm; }
-        body { font-family: Arial, sans-serif; font-size: 9px; color: #111; margin: 0; }
-        h1 { font-size: 14px; margin: 0; text-align: center; letter-spacing: 0.5px; }
-        h2 { font-size: 11px; margin: 2px 0 8px; text-align: center; font-weight: normal; }
-        .meta { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 10px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #222; padding: 3px 4px; vertical-align: middle; }
-        th { background: #e5e7eb; font-weight: bold; text-align: center; }
-        .c { text-align: center; } .r { text-align: right; } .mono { font-family: monospace; }
-        .ttd { margin-top: 18px; width: 100%; display: table; table-layout: fixed; text-align: center; font-size: 10px; }
-        .ttd-cell { display: table-cell; vertical-align: top; }
-        .ttd-space { height: 48px; }
-      </style></head><body>
-      <h1>KERTAS KERJA STOCK OPNAME (KKSO) - ${escapeHtml(state.opnameType)}</h1>
-      <h2>PT. CIPTA NIAGA SEMESTA • ${escapeHtml(state.branchName)}</h2>
-      <div class="meta"><div><b>Gudang (GD):</b> ${escapeHtml(state.gd)}</div><div><b>Tanggal:</b> ${escapeHtml(tgl)}</div><div><b>Dicetak Oleh:</b> ${escapeHtml(state.user.nama)} (${escapeHtml(state.user.jabatan)})</div></div>
-      <table><thead>
-        <tr><th rowspan="2" style="width:26px">No</th><th rowspan="2" style="width:62px">PCODE</th><th rowspan="2">Nama Barang</th><th rowspan="2" style="width:72px">Divisi</th><th colspan="3">Stock Sistem</th><th colspan="3">Hasil Fisik</th><th rowspan="2" style="width:76px">Selisih<br>(K/T/P)</th><th rowspan="2" style="width:120px">Keterangan / Aging</th></tr>
-        <tr><th style="width:36px">Krt</th><th style="width:36px">Tgh</th><th style="width:36px">Pcs</th><th style="width:36px">Krt</th><th style="width:36px">Tgh</th><th style="width:36px">Pcs</th></tr>
-      </thead><tbody>${rowsHtml}</tbody></table>
-      <div class="ttd">
-        <div class="ttd-cell"><div>Diperiksa Oleh,</div><div class="ttd-space"></div><div>( _______________________ )</div><div>Kepala Gudang</div></div>
-        <div class="ttd-cell"><div>Mengetahui,</div><div class="ttd-space"></div><div>( _______________________ )</div><div>AOS / AOM / BOM</div></div>
-        <div class="ttd-cell"><div>Pelaksana Opname,</div><div class="ttd-space"></div><div>( ${escapeHtml(state.user.nama)} )</div><div>${escapeHtml(state.user.jabatan)}</div></div>
-      </div></body></html>`);
-      win.document.close(); win.focus();
-      setTimeout(() => { win.print(); }, 400);
+      win.document.write(`<html><head><title>KKSO ${state.opnameType} - ${state.branchName} (${state.gd})</title><style>body{font-family:Arial,sans-serif;font-size:11px;padding:18px}h2,h4{margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #333;padding:4px 6px}th{background:#eee}</style></head><body><h2>KERTAS KERJA STOCK OPNAME (KKSO) - ${escapeHtml(state.opnameType)}</h2><h4>PT. CIPTA NIAGA SEMESTA • ${escapeHtml(state.branchName)} • GUDANG: ${escapeHtml(state.gd)} • TANGGAL: ${escapeHtml(state.activeDate || todayStr())}</h4><table><thead><tr><th>NO</th><th>PCODE</th><th>NAMA BARANG</th><th>DIVISI</th><th>KARTON</th><th>TENGAH</th><th>PCS</th><th>SELISIH</th></tr></thead><tbody>${rows}</tbody></table><br/><br/><table style="border:none"><tr><td style="border:none;text-align:center">Dibuat Oleh,<br/><br/><br/>( ${escapeHtml(state.user.nama)} )</td><td style="border:none;text-align:center">Diperiksa Oleh,<br/><br/><br/>( ........................ )</td><td style="border:none;text-align:center">Disetujui Oleh,<br/><br/><br/>( ........................ )</td></tr></table><script>window.onload=function(){window.print()}<\/script></body></html>`);
+      win.document.close();
     }
 
-    // === BARCODE MASTER & SMART SCANNER ===
-    function refreshPcodeDatalist() { document.getElementById("pcodeOptions").innerHTML = state.items.map(i => `<option value="${escapeAttr(i.pcode)}">${escapeHtml(i.pcodename)}</option>`).join(""); }
+    function downloadBlob(content, filename, mime) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = filename; a.click();
+    }
+
+    // === BARCODE MASTER ===
     function openBarcodeModal() {
       refreshPcodeDatalist();
       const sInp = document.getElementById("bcSearchInput"); if (sInp) sInp.value = "";
@@ -2743,221 +2761,56 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       document.getElementById("barcodeModal").classList.remove("hidden");
     }
     function closeBarcodeModal() { stopBarcodeScanner(); document.getElementById("barcodeModal").classList.add("hidden"); }
-    function onBcPcodeInput() { const m = state.items.find(i => i.pcode.toLowerCase() === document.getElementById("bcPcode").value.trim().toLowerCase()); document.getElementById("bcPcodename").value = m ? m.pcodename : ""; }
-    function resetBarcodeForm() { document.getElementById("bcPcode").value = ""; document.getElementById("bcPcodename").value = ""; document.getElementById("bcCode").value = ""; }
-    function editBarcodeRow(pcode) {
-      const m = state.items.find(i => i.pcode.toLowerCase() === String(pcode).toLowerCase());
-      document.getElementById("bcPcode").value = pcode; document.getElementById("bcPcodename").value = m ? m.pcodename : "";
-      document.getElementById("bcCode").focus();
+    function resetBarcodeForm() {
+      document.getElementById("bcPcode").value = ""; document.getElementById("bcPcodename").value = "";
+      document.getElementById("bcCode").value = ""; document.getElementById("bcUnitType").value = "karton";
     }
-    async function deleteBarcodeRow(pcode, unitType, code) {
-      if (!confirm(`Hapus barcode ${unitType.toUpperCase()} (${code}) untuk PCODE ${pcode}?`)) return;
-      try {
-        const res = await callApi("delete_barcode", { pcode, unitType, barcode: code });
-        if (res?.status === "error") return showToast(res.message || "Gagal menghapus barcode", true);
-        if (res?.barcodeMap) state.barcodeMap = res.barcodeMap;
-        if (Array.isArray(res?.barcodeRows)) state.barcodeRows = res.barcodeRows;
-        else state.barcodeRows = state.barcodeRows.map(r => {
-          if (r.pcode.toUpperCase() !== pcode.toUpperCase()) return r;
-          const copy = { ...r };
-          if (unitType === "karton") copy.barcodeKarton = "";
-          if (unitType === "tengah") copy.barcodeTengah = "";
-          if (unitType === "pcs") copy.barcodePcs = "";
-          return copy;
-        }).filter(r => r.barcodeKarton || r.barcodeTengah || r.barcodePcs);
-        document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
-        renderBarcodeModalList(); showToast("Barcode dihapus");
-      } catch (e) { showToast("Error hapus barcode: " + (e.message || e), true); }
+    function onBcPcodeInput() {
+      const p = document.getElementById("bcPcode").value.trim().toLowerCase();
+      const m = state.items.find(i => i.pcode.toLowerCase() === p);
+      document.getElementById("bcPcodename").value = m ? m.pcodename : "";
+    }
+    function refreshPcodeDatalist() {
+      const dl = document.getElementById("pcodeOptions"); if (!dl) return;
+      dl.innerHTML = state.items.map(i => `<option value="${escapeHtml(i.pcode)}">${escapeHtml(i.pcodename)}</option>`).join("");
     }
     function renderBarcodeModalList() {
-      const body = document.getElementById("barcodeList");
       const q = (document.getElementById("bcSearchInput")?.value || "").trim().toLowerCase();
-      const rows = (state.barcodeRows || []).filter(r => {
+      const filtered = (state.barcodeRows || []).filter(r => {
         if (!q) return true;
         return [r.pcode, r.pcodename, r.barcodeKarton, r.barcodeTengah, r.barcodePcs].some(v => String(v || "").toLowerCase().includes(q));
       });
-      body.innerHTML = rows.length ? rows.map(r => {
-        const pcodeAttr = escapeAttr(r.pcode);
-        const delBtns = [];
-        if (r.barcodeKarton) delBtns.push(`<button type="button" onclick="deleteBarcodeRow('${pcodeAttr}','karton','${escapeAttr(r.barcodeKarton)}')" title="Hapus Barcode Karton" class="px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-bold text-[10px] hover:bg-red-100">Hapus Krt</button>`);
-        if (r.barcodeTengah) delBtns.push(`<button type="button" onclick="deleteBarcodeRow('${pcodeAttr}','tengah','${escapeAttr(r.barcodeTengah)}')" title="Hapus Barcode Tengah" class="px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-bold text-[10px] hover:bg-red-100">Hapus Tgh</button>`);
-        if (r.barcodePcs) delBtns.push(`<button type="button" onclick="deleteBarcodeRow('${pcodeAttr}','pcs','${escapeAttr(r.barcodePcs)}')" title="Hapus Barcode Kecil" class="px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-bold text-[10px] hover:bg-red-100">Hapus Kcl</button>`);
+      const tbody = document.getElementById("barcodeList");
+      if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Tidak ada data barcode${q ? ` untuk "${escapeHtml(q)}"` : ""}.</td></tr>`; return; }
+      tbody.innerHTML = filtered.slice(0, 150).map(r => {
+        const k = r.barcodeKarton ? escapeHtml(r.barcodeKarton) : `<span class="text-slate-300">-</span>`;
+        const t = r.barcodeTengah ? escapeHtml(r.barcodeTengah) : `<span class="text-slate-300">-</span>`;
+        const p = r.barcodePcs ? escapeHtml(r.barcodePcs) : `<span class="text-slate-300">-</span>`;
         return `<tr class="hover:bg-slate-50">
           <td class="px-2.5 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.pcode)}</td>
-          <td class="px-2.5 py-2 font-semibold text-slate-700">${escapeHtml(r.pcodename || "-")}</td>
-          <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.barcodeKarton || "-")}</td>
-          <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.barcodeTengah || "-")}</td>
-          <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(r.barcodePcs || "-")}</td>
-          <td class="px-2.5 py-2 whitespace-nowrap"><div class="flex items-center justify-center gap-1 flex-wrap"><button type="button" onclick="editBarcodeRow('${pcodeAttr}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-[10px]">Edit</button>${delBtns.join("")}</div></td>
+          <td class="px-2.5 py-2 text-slate-700 break-words">${escapeHtml(r.pcodename || "-")}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${k}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${t}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${p}</td>
+          <td class="px-2.5 py-2 text-center whitespace-nowrap"><button type="button" onclick="editBarcodeRow('${escapeAttr(r.pcode)}')" class="px-2 py-0.5 rounded border border-slate-300 hover:bg-red-50 hover:border-[#e52b27] hover:text-[#e52b27] font-bold">Pilih</button></td>
         </tr>`;
-      }).join("") : `<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada data barcode${q ? ` untuk "${escapeHtml(q)}"` : ""}.</td></tr>`;
+      }).join("");
+    }
+    function editBarcodeRow(pcode) {
+      const r = state.barcodeRows.find(x => String(x.pcode).toLowerCase() === String(pcode).toLowerCase()); if (!r) return;
+      document.getElementById("bcPcode").value = r.pcode || ""; document.getElementById("bcPcodename").value = r.pcodename || "";
+      const u = document.getElementById("bcUnitType").value;
+      document.getElementById("bcCode").value = u === "karton" ? (r.barcodeKarton || "") : (u === "tengah" ? (r.barcodeTengah || "") : (r.barcodePcs || ""));
+      document.getElementById("bcCode").focus();
     }
     async function saveBarcodeMaster() {
-      const pcode = document.getElementById("bcPcode").value.trim().toUpperCase(), unitType = document.getElementById("bcUnitType").value, code = document.getElementById("bcCode").value.trim();
-      if (!pcode || !code) return showToast("PCODE & barcode wajib diisi", true);
-      const res = await callApi("save_barcode", { pcode, pcodename: document.getElementById("bcPcodename").value, unitType, barcode: code });
-      if (res?.status === "error") return showToast(res.message, true);
-      if (res?.barcodeMap) state.barcodeMap = res.barcodeMap;
-      if (Array.isArray(res?.barcodeRows)) state.barcodeRows = res.barcodeRows;
+      const pcode = document.getElementById("bcPcode").value.trim().toUpperCase(), barcode = document.getElementById("bcCode").value.trim(), unitType = document.getElementById("bcUnitType").value;
+      if (!pcode || !barcode) return showToast("PCODE dan Barcode wajib diisi", true);
+      const r = await callApi("save_barcode", { pcode, pcodename: document.getElementById("bcPcodename").value.trim() || pcode, unitType, barcode });
+      if (r?.status === "error") return showToast(r.message, true);
+      state.barcodeMap = r.barcodeMap || state.barcodeMap; state.barcodeRows = r.barcodeRows || state.barcodeRows;
       document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
-      renderBarcodeModalList(); showToast("Barcode tersimpan"); document.getElementById("bcCode").value = "";
-    }
-
-    function playScanBeep() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = "sine"; osc.frequency.value = 1080; gain.gain.value = 0.08;
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 95);
-      } catch (_) {}
-      try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {}
-    }
-
-    function resolveBarcodeMatches(code) {
-      const clean = String(code || "").trim();
-      if (!clean) return [];
-      const low = clean.toLowerCase();
-      const map = state.barcodeMap || {};
-      const matchSet = new Set();
-      (map[clean] || map[clean.toUpperCase()] || map[low] || []).forEach(p => { if (p) matchSet.add(String(p).trim().toUpperCase()); });
-      (state.barcodeRows || []).forEach(r => {
-        const k = String(r.barcodeKarton || "").trim().toLowerCase(), t = String(r.barcodeTengah || "").trim().toLowerCase(), p = String(r.barcodePcs || "").trim().toLowerCase();
-        if (k === low || t === low || p === low) matchSet.add(String(r.pcode || "").trim().toUpperCase());
-      });
-      if (!matchSet.size) {
-        const direct = state.items.find(i => String(i.pcode || "").trim().toLowerCase() === low);
-        if (direct) matchSet.add(String(direct.pcode || "").trim().toUpperCase());
-      }
-      return Array.from(matchSet);
-    }
-
-    function onMainBarcodeDetected(code) {
-      const clean = String(code || "").trim();
-      if (!clean) return;
-      playScanBeep(); stopMainScanner();
-      const matches = resolveBarcodeMatches(clean);
-      if (matches.length === 1) { openEditView(matches[0]); showToast(`Ditemukan: ${matches[0]}`); return; }
-      if (matches.length > 1) {
-        const pick = document.getElementById("scanPickBox");
-        document.getElementById("scanPickTitle").textContent = `Barcode "${clean}" cocok dengan ${matches.length} PCODE:`;
-        document.getElementById("scanPickList").innerHTML = matches.map(pc => `<button type="button" onclick="document.getElementById('scanPickBox').classList.add('hidden');openEditView('${escapeAttr(pc)}')" class="px-2.5 py-1 rounded bg-white border border-amber-300 font-bold text-amber-900 hover:bg-amber-100">${escapeHtml(pc)}</button>`).join("");
-        pick.classList.remove("hidden"); return;
-      }
-      document.getElementById("searchBar")?.classList.remove("hidden");
-      document.getElementById("searchInput").value = clean; renderItemList();
-      showToast(`Barcode "${clean}" belum terdaftar`, true);
-    }
-
-    async function toggleMainScanner() { if (camSession.main.active) stopMainScanner(); else await startCameraScan("main"); }
-    async function toggleBarcodeScanner() { if (camSession.bc.active) stopBarcodeScanner(); else await startCameraScan("bc"); }
-
-    async function startCameraScan(mode) {
-      const isBc = mode === "bc", otherMode = isBc ? "main" : "bc";
-      stopCameraScan(otherMode);
-      const sess = camSession[mode]; stopCameraScan(mode);
-      const box = document.getElementById(isBc ? "bcScannerBox" : "scannerBox");
-      const video = document.getElementById(isBc ? "bcScannerVideo" : "scannerVideo");
-      const statusEl = document.getElementById(isBc ? "bcScannerStatus" : "mainScannerStatus");
-      const flashLabel = document.getElementById(isBc ? "bcFlashLabel" : "mainFlashLabel");
-      const flashBtn = document.getElementById(isBc ? "bcFlashBtn" : "mainFlashBtn");
-      if (!box || !video) return;
-      sess.active = true; sess.flashOn = false; sess.track = null;
-      if (flashLabel) flashLabel.textContent = "Flash Off";
-      if (flashBtn) { flashBtn.classList.remove("bg-amber-400", "text-slate-900"); flashBtn.classList.add("bg-white/15", "text-white"); }
-      if (statusEl) statusEl.textContent = "Mengaktifkan kamera...";
-      box.classList.remove("hidden");
-
-      const handleDecoded = (rawValue) => {
-        if (!sess.active) return;
-        const val = String(rawValue || "").trim();
-        if (!val) return;
-        if (isBc) { playScanBeep(); document.getElementById("bcCode").value = val; showToast(`Barcode terdeteksi: ${val}`); stopBarcodeScanner(); }
-        else onMainBarcodeDetected(val);
-      };
-
-      const startNativeOrLoop = async () => {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: sess.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-          if (!sess.active) { stream.getTracks().forEach(t => t.stop()); return; }
-          sess.stream = stream; sess.track = stream.getVideoTracks()[0] || null;
-          video.srcObject = stream; await video.play();
-          if (statusEl) statusEl.textContent = "Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)";
-          const detector = ("BarcodeDetector" in window) ? new window.BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","code_93","itf","upc_a","upc_e","codabar","qr_code","data_matrix"] }) : null;
-          if (detector) {
-            sess.timerId = setInterval(async () => {
-              if (!sess.active || sess.busy || video.readyState < 2) return;
-              sess.busy = true;
-              try { const found = await detector.detect(video); if (found && found[0]?.rawValue) handleDecoded(found[0].rawValue); } catch (_) {}
-              finally { sess.busy = false; }
-            }, 140);
-          } else {
-            const reader = getZxingReader();
-            if (!reader) { if (statusEl) statusEl.textContent = "Scanner tidak didukung di browser ini. Gunakan tombol Foto."; return; }
-            sess.zxingControls = await reader.decodeFromStream(stream, video, (result) => { if (result && result.getText) handleDecoded(result.getText()); });
-          }
-        } catch (err) {
-          if (statusEl) statusEl.textContent = "Kamera tidak dapat diakses. Gunakan tombol Foto.";
-          showToast("Kamera gagal diakses: " + (err.message || err), true);
-        }
-      };
-      await startNativeOrLoop();
-    }
-
-    function stopCameraScan(mode) {
-      const sess = camSession[mode]; sess.active = false; sess.busy = false;
-      if (sess.timerId) { clearInterval(sess.timerId); sess.timerId = null; }
-      if (sess.zxingControls && typeof sess.zxingControls.stop === "function") { try { sess.zxingControls.stop(); } catch (_) {} sess.zxingControls = null; }
-      if (sess.stream) { try { sess.stream.getTracks().forEach(t => t.stop()); } catch (_) {} sess.stream = null; }
-      sess.track = null; sess.flashOn = false;
-      const box = document.getElementById(mode === "bc" ? "bcScannerBox" : "scannerBox");
-      if (box) box.classList.add("hidden");
-    }
-    function stopMainScanner() { stopCameraScan("main"); }
-    function stopBarcodeScanner() { stopCameraScan("bc"); }
-
-    async function switchCameraFacing(mode) {
-      const sess = camSession[mode];
-      sess.facingMode = sess.facingMode === "environment" ? "user" : "environment";
-      await startCameraScan(mode);
-    }
-
-    async function toggleCameraFlash(mode) {
-      const sess = camSession[mode];
-      const track = sess.track || (sess.stream ? sess.stream.getVideoTracks()[0] : null);
-      if (!track || typeof track.getCapabilities !== "function") return showToast("Flash tidak tersedia di perangkat ini", true);
-      const caps = track.getCapabilities();
-      if (!caps || !caps.torch) return showToast("Kamera ini tidak mendukung flash/torch", true);
-      const next = !sess.flashOn;
-      try {
-        await track.applyConstraints({ advanced: [{ torch: next }] }); sess.flashOn = next;
-        const label = document.getElementById(mode === "bc" ? "bcFlashLabel" : "mainFlashLabel");
-        const btn = document.getElementById(mode === "bc" ? "bcFlashBtn" : "mainFlashBtn");
-        if (label) label.textContent = next ? "Flash On" : "Flash Off";
-        if (btn) { btn.classList.toggle("bg-amber-400", next); btn.classList.toggle("text-slate-900", next); btn.classList.toggle("bg-white/15", !next); btn.classList.toggle("text-white", !next); }
-      } catch (_) { showToast("Gagal mengubah status flash", true); }
-    }
-
-    async function scanFromPhotoFile(ev, mode) {
-      const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
-      const url = URL.createObjectURL(f);
-      try {
-        let code = "";
-        if ("BarcodeDetector" in window) {
-          const bmp = await createImageBitmap(f);
-          const det = new window.BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","code_93","itf","upc_a","upc_e","codabar","qr_code","data_matrix"] });
-          const res = await det.detect(bmp); if (res && res[0]?.rawValue) code = res[0].rawValue;
-        }
-        if (!code) {
-          const reader = getZxingReader();
-          if (reader) { const res = await reader.decodeFromImageUrl(url); if (res && res.getText) code = res.getText(); }
-        }
-        if (code) {
-          if (mode === "bc") { playScanBeep(); document.getElementById("bcCode").value = code; showToast(`Terdeteksi: ${code}`); stopBarcodeScanner(); }
-          else onMainBarcodeDetected(code);
-        } else showToast("Barcode tidak terbaca dari foto. Coba lebih dekat & jelas.", true);
-      } catch (_) { showToast("Barcode tidak terbaca dari foto", true); }
-      finally { URL.revokeObjectURL(url); }
+      document.getElementById("bcCode").value = ""; renderBarcodeModalList(); showToast("Barcode tersimpan");
     }
 
     async function handleEdiFileUpload(ev) {
@@ -2965,33 +2818,176 @@ PT.CIPTA NIAGA SEMESTA - SITUBONDO M3|https://docs.google.com/spreadsheets/d/1B5
       if (!canUploadEdi()) return showToast("Akses ditolak: Tidak dapat upload EDI.", true);
       const r = await callApi("upload_edi", { csvContent: await f.text(), subdistNm: state.branchName, gd: state.gd });
       if (r?.status === "error") return showToast(r.message, true);
-      showToast("EDI berhasil diupload"); syncFromServer(false);
-    }
-    function downloadBlob(content, name, mime) {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime }));
-      a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast("EDI terupload"); syncFromServer(false);
     }
 
-    async function initApp() {
-      renderEliteLogoSvg("loginLogoWrap"); renderEliteLogoSvg("drawerLogoWrap"); applyButtonIcons();
-      const s = loadValidSession();
+    // === FULLSCREEN SMART CAMERA SCANNER ===
+    function playScanBeep() {
       try {
-        const b = await callApi("auth_bootstrap");
-        if (Array.isArray(b?.branches)) setBranchList(b.branches);
-        if (Array.isArray(b?.branchSubbranchList)) setBranchSubbranchList(b.branchSubbranchList);
-        if (b?.spreadsheetMap && typeof b.spreadsheetMap === "object") state.spreadsheetMap = { ...state.spreadsheetMap, ...b.spreadsheetMap };
-        if (typeof b?.masterSpreadsheetTxt === "string" && b.masterSpreadsheetTxt.trim()) state.spreadsheetMap = { ...state.spreadsheetMap, ...parseMasterSpreadsheetTxt(b.masterSpreadsheetTxt) };
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(1040, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.11);
       } catch (_) {}
-      if (s?.user?.nik) {
-        state.user = s.user;
-        state.allowedCabang = Array.isArray(s.allowedCabang) ? s.allowedCabang : (s.user.cabang ? [s.user.cabang] : []);
-        state.branchName = s.branchName || state.allowedCabang[0] || s.user.cabang;
-        state.opnameType = canSelectOpnameType() ? (s.opnameType || "HARIAN") : "HARIAN";
-        state.gd = s.gd || "";
+      try { if (navigator.vibrate) navigator.vibrate(70); } catch (_) {}
+    }
+
+    function updateFlashUi(mode) {
+      const sess = camSession[mode];
+      const lbl = document.getElementById(mode === "main" ? "mainFlashLabel" : "bcFlashLabel");
+      const btn = document.getElementById(mode === "main" ? "mainFlashBtn" : "bcFlashBtn");
+      if (lbl) lbl.textContent = sess.flashOn ? "Flash On" : "Flash Off";
+      if (btn) btn.className = `flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full backdrop-blur-md border text-xs font-bold active:scale-95 transition ${sess.flashOn ? "bg-amber-400 text-slate-950 border-amber-300" : "bg-white/15 hover:bg-white/25 text-white border-white/15"}`;
+    }
+
+    async function toggleCameraFlash(mode) {
+      const sess = camSession[mode];
+      if (!sess || !sess.track) return showToast("Kamera belum aktif.", true);
+      const caps = typeof sess.track.getCapabilities === "function" ? sess.track.getCapabilities() : {};
+      if (!caps || !caps.torch) return showToast("Flash/torch tidak didukung di perangkat/browser ini.", true);
+      const next = !sess.flashOn;
+      try { await sess.track.applyConstraints({ advanced: [{ torch: next }] }); sess.flashOn = next; updateFlashUi(mode); }
+      catch (_) { showToast("Gagal mengubah status flash.", true); }
+    }
+
+    async function switchCameraFacing(mode) {
+      const sess = camSession[mode];
+      sess.facingMode = sess.facingMode === "environment" ? "user" : "environment";
+      sess.flashOn = false; updateFlashUi(mode);
+      if (sess.active) { stopCameraScan(mode); await startCameraScan(mode); }
+    }
+
+    function toggleMainScanner() { camSession.main.active ? stopMainScanner() : startCameraScan("main"); }
+    function stopMainScanner() { stopCameraScan("main"); }
+    function toggleBarcodeScanner() { camSession.bc.active ? stopBarcodeScanner() : startCameraScan("bc"); }
+    function stopBarcodeScanner() { stopCameraScan("bc"); }
+
+    async function startCameraScan(mode) {
+      const sess = camSession[mode];
+      const box = document.getElementById(mode === "main" ? "scannerBox" : "bcScannerBox");
+      const video = document.getElementById(mode === "main" ? "scannerVideo" : "bcScannerVideo");
+      const status = document.getElementById(mode === "main" ? "mainScannerStatus" : "bcScannerStatus");
+      stopCameraScan(mode);
+      box.classList.remove("hidden");
+      sess.active = true; sess.busy = false; sess.flashOn = false; updateFlashUi(mode);
+      status.textContent = "Membuka kamera...";
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: sess.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        if (!sess.active) { stream.getTracks().forEach(t => t.stop()); return; }
+        sess.stream = stream; sess.track = stream.getVideoTracks()[0] || null;
+        video.srcObject = stream; await video.play();
+        status.textContent = "Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)";
+        if ("BarcodeDetector" in window) {
+          const det = new window.BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","qr_code","codabar"] });
+          sess.timerId = setInterval(async () => {
+            if (!sess.active || sess.busy || video.readyState < 2) return;
+            sess.busy = true;
+            try {
+              const res = await det.detect(video);
+              if (res && res.length && res[0].rawValue) { const code = res[0].rawValue.trim(); stopCameraScan(mode); handleScanResult(code, mode); return; }
+            } catch (_) {} finally { sess.busy = false; }
+          }, 220);
+          return;
+        }
+        const reader = getZxingReader();
+        if (reader) {
+          sess.zxingControls = await reader.decodeFromVideoElement(video, (result) => {
+            if (!sess.active) return;
+            if (result && result.getText) { const code = String(result.getText()).trim(); if (code) { stopCameraScan(mode); handleScanResult(code, mode); } }
+          });
+        } else { status.textContent = "Decoder barcode tidak tersedia. Gunakan tombol Foto."; }
+      } catch (err) { status.textContent = "Kamera gagal dibuka. Gunakan tombol Foto."; showToast("Tidak dapat mengakses kamera: " + (err?.message || ""), true); }
+    }
+
+    function stopCameraScan(mode) {
+      const sess = camSession[mode];
+      sess.active = false; sess.busy = false; sess.flashOn = false;
+      if (sess.timerId) { clearInterval(sess.timerId); sess.timerId = null; }
+      if (sess.zxingControls && typeof sess.zxingControls.stop === "function") { try { sess.zxingControls.stop(); } catch (_) {} sess.zxingControls = null; }
+      if (sess.stream) { sess.stream.getTracks().forEach(t => t.stop()); sess.stream = null; }
+      sess.track = null;
+      const box = document.getElementById(mode === "main" ? "scannerBox" : "bcScannerBox");
+      if (box) box.classList.add("hidden");
+      const video = document.getElementById(mode === "main" ? "scannerVideo" : "bcScannerVideo");
+      if (video) video.srcObject = null;
+      updateFlashUi(mode);
+    }
+
+    async function scanFromPhotoFile(ev, mode) {
+      const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
+      if (camSession[mode]?.active) stopCameraScan(mode);
+      const url = URL.createObjectURL(f);
+      try {
+        if ("BarcodeDetector" in window) {
+          const bmp = await createImageBitmap(f);
+          const det = new window.BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","qr_code","codabar"] });
+          const res = await det.detect(bmp);
+          if (res && res.length && res[0].rawValue) { handleScanResult(res[0].rawValue.trim(), mode); return; }
+        }
+        const reader = getZxingReader();
+        if (reader) { const res = await reader.decodeFromImageUrl(url); if (res && res.getText) { handleScanResult(String(res.getText()).trim(), mode); return; } }
+        showToast("Barcode tidak terbaca di foto.", true);
+      } catch (_) { showToast("Barcode tidak terbaca di foto.", true); }
+      finally { URL.revokeObjectURL(url); }
+    }
+
+    function handleScanResult(code, mode) {
+      playScanBeep();
+      if (mode === "bc") { document.getElementById("bcCode").value = code; showToast(`Barcode terisi: ${code}`); return; }
+      const raw = code.toLowerCase();
+      const mapped = state.barcodeMap[raw];
+      const matches = [];
+      if (Array.isArray(mapped)) matches.push(...mapped.map(x => typeof x === "string" ? x : x.pcode));
+      else if (mapped) matches.push(typeof mapped === "string" ? mapped : mapped.pcode);
+      state.items.forEach(it => { if (it.pcode.toLowerCase() === raw) matches.push(it.pcode); });
+      const unique = [...new Set(matches.filter(Boolean))];
+      if (unique.length === 1) {
+        if (isHistoryReadOnly()) { openReviewView(unique[0]); showToast(`Mode Histori: Membuka review ${unique[0]}`); }
+        else { openEditView(unique[0]); }
+        return;
+      }
+      if (unique.length > 1) {
+        document.getElementById("scanPickList").innerHTML = unique.map(p => `<button type="button" onclick="document.getElementById('scanPickBox').classList.add('hidden');${isHistoryReadOnly() ? "openReviewView" : "openEditView"}('${escapeAttr(p)}')" class="px-2.5 py-1 rounded bg-white border border-amber-300 font-bold">${escapeHtml(p)}</button>`).join("");
+        document.getElementById("scanPickBox").classList.remove("hidden"); return;
+      }
+      document.getElementById("searchBar").classList.remove("hidden");
+      document.getElementById("searchInput").value = code;
+      renderItemList();
+      showToast(`Barcode "${code}" belum terdaftar`, true);
+    }
+
+    // === INIT ===
+    (async function init() {
+      renderEliteLogoSvg("loginLogoWrap"); renderEliteLogoSvg("drawerLogoWrap"); applyButtonIcons();
+      try {
+        const boot = await callApi("auth_bootstrap");
+        if (Array.isArray(boot?.branches)) setBranchList(boot.branches);
+        if (Array.isArray(boot?.branchSubbranchList)) setBranchSubbranchList(boot.branchSubbranchList);
+        if (boot?.spreadsheetMap && typeof boot.spreadsheetMap === "object") state.spreadsheetMap = { ...state.spreadsheetMap, ...boot.spreadsheetMap };
+        if (typeof boot?.masterSpreadsheetTxt === "string" && boot.masterSpreadsheetTxt.trim()) state.spreadsheetMap = { ...state.spreadsheetMap, ...parseMasterSpreadsheetTxt(boot.masterSpreadsheetTxt) };
+      } catch (_) {}
+      const sess = loadValidSession();
+      if (sess?.user?.nik) {
+        state.user = {
+          nik: sess.user.nik,
+          nama: sess.user.nama,
+          jabatan: normalizeRole(sess.user.jabatan),
+          cabang: String(sess.user.cabang || "").toUpperCase(),
+          isSuperUser: Boolean(sess.user.isSuperUser)
+        };
+        state.allowedCabang = Array.isArray(sess.allowedCabang) && sess.allowedCabang.length
+          ? sess.allowedCabang
+          : (state.user.cabang ? [state.user.cabang] : []);
+        state.branchName = sess.branchName || state.allowedCabang[0] || state.user.cabang || "";
+        state.gd = sess.gd || "";
+        state.opnameType = canSelectOpnameType() ? (sess.opnameType || "HARIAN") : "HARIAN";
+        state.pendingOpnameType = state.opnameType;
+        state.pendingBranch = state.branchName;
         if (state.gd) enterApp(); else openGdSelectModal();
       }
-    }
-    initApp();
+    })();
   </script>
 </body>
 </html>
